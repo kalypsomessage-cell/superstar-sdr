@@ -37,14 +37,16 @@ function syncDisplay(){
 }
 function scanStop(message='Scan arrêté'){if(scan){clearTimeout(scan.timer);scan=null}if($('cbScanStop'))$('cbScanStop').disabled=true;if($('cbScan'))$('cbScan').disabled=false;if($('cbScanState'))$('cbScanState').textContent='PRÊT';for(const id of ['pauseScan','resumeScan','stopScan'])$(id).disabled=true;status(message);$('scanInfo').textContent='';updateScanPanel('ARRÊTÉ')}
 function updateScanPanel(state){if($('cbScanState')&&scan&&scan.name==='cb')$('cbScanState').textContent=state;if($('scanFrequency'))$('scanFrequency').textContent=format(settings.hz)+' MHz · '+settings.mode.toUpperCase();if($('scanState'))$('scanState').textContent=state}
+function scanReady(){return radioConnected&&radio.audioStarted&&radio.ws?.readyState===WebSocket.OPEN}
 function pauseScan(message='Balayage en pause'){
  if(!scan||!['running','listening'].includes(scan.state))return false;
  clearTimeout(scan.timer);scan.timer=null;scan.state='paused';
- $('pauseScan').disabled=true;$('resumeScan').disabled=false;
+ $('pauseScan').disabled=true;$('resumeScan').disabled=!scanReady();
  status(message);updateScanPanel('PAUSE MANUELLE');return true;
 }
 function resumeScan(){
  if(!scan||!['paused','listening'].includes(scan.state))return;
+ if(!scanReady()){status('SCAN INDISPONIBLE : attendre les trames audio');return}
  scan.state='running';$('pauseScan').disabled=false;$('resumeScan').disabled=true;scanStep();
 }
 function tune(hz,band=null,fine=false){hz=Math.round(hz);if(!safeHz(hz)){status('Fréquence hors plage 0,01–30 MHz');return false}
@@ -57,7 +59,8 @@ function tune(hz,band=null,fine=false){hz=Math.round(hz);if(!safeHz(hz)){status(
  status(`${radioConnected?'Accord envoyé':'Accord préparé'} : ${format(hz)} MHz ${settings.mode.toUpperCase()}${keepHfScan?' · scan en pause, reprise disponible':''}`);return true}
 function changeMode(mode){if(!['am','lsb','usb','nbfm'].includes(mode))return;const prev=settings.mode;settings.mode=mode;if(radioConnected&&!radio.tune(settings.hz,mode)){settings.mode=prev;status('Commande de modulation refusée');return}syncDisplay();status(`Modulation ${mode.toUpperCase()} ${radioConnected?'commandée':'préparée'}`)}
 function onRadioState(state,detail){liveMode=state;radioConnected=state==='audio'||state==='waiting'||state==='socket';if(state==='audio'){connection('AUDIO DIRECT · RÉCEPTION DE TRAMES',false,true);$('disconnect').disabled=false;status(detail)}else if(state==='connecting'||state==='socket'||state==='waiting'){connection('CONNEXION KIWI · '+detail,false,false);$('disconnect').disabled=false;status(detail)}else if(state==='error'||state==='closed'){connection('AUDIO INDISPONIBLE · '+detail,true,false);radioConnected=false;$('connect').disabled=false;$('disconnect').disabled=true;scanStop('Scan arrêté : aucune réception audio confirmée')}else{connection('HORS LIGNE · '+detail);radioConnected=false;$('disconnect').disabled=true;$('connect').disabled=false;scanStop('Scan arrêté')}
- syncDisplay();if(state==='audio')$('connect').disabled=false}
+ syncDisplay();if(state==='audio')$('connect').disabled=false;
+ if(scan?.state==='paused')$('resumeScan').disabled=!scanReady()}
 function onMeter({smeter,level,frames,rate}){
  lastDb=level;
  $('frames').textContent=`${frames} trame${frames>1?'s':''} audio`;
@@ -159,7 +162,10 @@ rxSelect.onchange=()=>chooseReceiver(rxSelect.value);
 if(settings.receiverId!=='original')chooseReceiver(settings.receiverId);
 $('scanSpeed').value=settings.scanSpeed;
 $('scanSpeed').onchange=()=>{settings.scanSpeed=$('scanSpeed').value;persist();status('Scan : '+(settings.scanSpeed==='fast'?'RAPIDE ×1,5':'NORMAL'))};
-$('connect').onclick=async()=>{if(!saveRelay())return;const server=SuperstarKiwi.parseServer($('server').value);if(!server){status('Adresse KiwiSDR invalide');return}settings.server=server.href;radio.setRelay(settings.relay||'');persist();scanStop('Préparation du moteur audio');$('connect').disabled=true;try{await radio.connect(settings.server,settings.hz,settings.mode)}catch(e){status('Erreur moteur audio : '+(e.message||String(e)));$('connect').disabled=false}};
+$('connect').onclick=async()=>{if(!saveRelay())return;const server=SuperstarKiwi.parseServer($('server').value);if(!server){status('Adresse KiwiSDR invalide');return}settings.server=server.href;radio.setRelay(settings.relay||'');persist();
+ if(scan?.state==='paused'&&scan.source==='favorite'){$('resumeScan').disabled=true;status('Connexion · reprise depuis le favori après réception audio')}
+ else scanStop('Préparation du moteur audio');
+ $('connect').disabled=true;try{await radio.connect(settings.server,settings.hz,settings.mode)}catch(e){status('Erreur moteur audio : '+(e.message||String(e)));$('connect').disabled=false}};
 $('disconnect').onclick=()=>{radio.disconnect();scanStop('Arrêt manuel');};
 function range(start,end,step,mode,name){const out=[];for(let hz=start;hz<=end;hz+=step)out.push({hz,mode,name});return out}
 const SCAN_SETS={
@@ -167,11 +173,14 @@ const SCAN_SETS={
  qso:[...range(3650000,3700000,2500,'lsb','80 m'),...range(18120000,18165000,2500,'usb','17 m'),...range(24930000,24990000,2500,'usb','12 m')]
 };
 function scanDuration(name){return Math.round((name==='cb'?2000:2400)/(settings.scanSpeed==='fast'?1.5:1));}
-function startScan(name){if(!radio.audioStarted||!radio.ws||radio.ws.readyState!==WebSocket.OPEN){status('SCAN INDISPONIBLE : attendre de vraies trames audio KiwiSDR');return}
+function makeHfScan(name,list,index=0,state='running',source='scan'){
+ return {name,list,index,timer:null,state,source,threshold:-108,lastFrames:radio.audioFrames,startAt:Date.now(),hits:0,lastActivity:0,listenStart:0,noiseSamples:[],calibrated:false,hitSince:0};
+}
+function startScan(name){if(!scanReady()){status('SCAN INDISPONIBLE : attendre de vraies trames audio KiwiSDR');return}
  // Le même profil reprend un scan en pause, un autre profil démarre un nouveau scan.
  if(scan&&scan.name===name&&scan.state==='paused'){resumeScan();return}
  scanStop('Nouveau balayage');let list=name==='fr'?SCAN_SETS.fr:name==='qso'?SCAN_SETS.qso:(()=>{const b=BANDS.find(b=>b.id===settings.band)||BANDS[1];return range(b.start,b.end,2500,b.mode,b.label)})();
- scan={name,list,index:0,timer:null,state:'running',threshold:-108,lastFrames:radio.audioFrames,startAt:Date.now(),hits:0,lastActivity:0,listenStart:0,noiseSamples:[],calibrated:false,hitSince:0};$('stopScan').disabled=false;$('pauseScan').disabled=false;$('resumeScan').disabled=true;scanStep()}
+ scan=makeHfScan(name,list);$('stopScan').disabled=false;$('pauseScan').disabled=false;$('resumeScan').disabled=true;scanStep()}
 function scanStep(){if(!scan||scan.state!=='running')return;const s=scan;const next=s.list[s.index%s.list.length];s.index++;if(s.name==='cb'){s.channel=next.channel;cbChannel=next.channel;showCb();$('cbScanState').textContent='BALAYAGE';}
  if(!radio.tune(next.hz,next.mode)){scanStop('Scan stoppé : accord refusé');return}
  settings.hz=next.hz;settings.mode=next.mode;settings.band=BANDS.find(b=>next.hz>=b.start&&next.hz<=b.end)?.id||null;syncDisplay();s.hits=0;s.threshold=0;s.noiseSamples=[];s.calibrated=false;s.hitSince=0;s.startAt=Date.now();s.lastFrames=radio.audioFrames;status(`SCAN ${s.name.toUpperCase()} · ${format(next.hz)} MHz ${next.mode.toUpperCase()}`);$('scanInfo').textContent=`Recherche d’activité : ${next.name} · ${s.index}/${s.list.length} positions`;updateScanPanel('BALAYAGE');s.timer=setTimeout(scanStep,scanDuration(s.name))}
@@ -179,8 +188,29 @@ $('scanFR').onclick=()=>startScan('fr');$('scanQSO').onclick=()=>startScan('qso'
 $('pauseScan').onclick=()=>pauseScan();
 $('resumeScan').onclick=resumeScan;
 $('stopScan').onclick=()=>scanStop();
+// Un favori HF est une position de reprise, même sans scan préalable.
+function recallMemory(mem){
+ const previous=scan;
+ const band=BANDS.find(b=>mem.hz>=b.start&&mem.hz<=b.end);
+ if(mem.server){settings.server=mem.server;$('server').value=mem.server}
+ const previousMode=settings.mode;
+ settings.mode=mem.mode==='nfm'?'nbfm':mem.mode;
+ // Un seul accord : évite de changer le mode sur l'ancienne fréquence.
+ if(!tune(mem.hz,band?.id||null)){settings.mode=previousMode;syncDisplay();return}
+ if(!band){status('Mémoire rappelée : '+format(mem.hz)+' MHz · hors plage des scans HF');return}
+ // Conserver le profil FR/QSO s'il couvre cette bande; sinon, reprendre la bande du favori.
+ const keepProfile=previous&&['fr','qso'].includes(previous.name)&&previous.list.some(p=>p.name===band.label);
+ const name=keepProfile?previous.name:'band';
+ const list=keepProfile?previous.list:range(band.start,band.end,2500,band.mode,band.label);
+ let index=0;
+ for(let i=0;i<list.length;i++)if(list[i].name===band.label&&list[i].hz<=mem.hz)index=i+1;
+ scan=makeHfScan(name,list,index%list.length,'paused','favorite');
+ $('pauseScan').disabled=true;$('stopScan').disabled=false;$('resumeScan').disabled=!scanReady();
+ syncDisplay();
+ status('Mémoire rappelée : '+format(mem.hz)+' MHz · '+(scanReady()?'REPRENDRE disponible dans HF':'Écoutez pour activer la reprise HF'));
+}
 function renderMemories(){const parent=$('memoryList');parent.replaceChildren();if(settings.memories.length===0){const p=document.createElement('p');p.className='subtle';p.textContent='Aucune mémoire enregistrée.';parent.appendChild(p);return}
- settings.memories.forEach((mem,index)=>{const row=document.createElement('div');row.className='memory';const body=document.createElement('div');body.className='memText';const strong=document.createElement('strong');strong.textContent=`${format(mem.hz)} MHz · ${mem.mode.toUpperCase()}`;const small=document.createElement('small');small.textContent=mem.server||'';body.append(strong,small);const recall=document.createElement('button');recall.textContent='RAPPEL';recall.onclick=()=>{if(scan)scanStop('Scan arrêté');if(mem.server){settings.server=mem.server;$('server').value=mem.server}changeMode(mem.mode==='nfm'?'nbfm':mem.mode);tune(mem.hz);status('Mémoire rappelée : '+format(mem.hz)+' MHz')};const del=document.createElement('button');del.textContent='×';del.setAttribute('aria-label','Supprimer cette mémoire');del.onclick=()=>{settings.memories.splice(index,1);persist();renderMemories()};row.append(body,recall,del);parent.append(row)})}
+ settings.memories.forEach((mem,index)=>{const row=document.createElement('div');row.className='memory';const body=document.createElement('div');body.className='memText';const strong=document.createElement('strong');strong.textContent=`${format(mem.hz)} MHz · ${mem.mode.toUpperCase()}`;const small=document.createElement('small');small.textContent=mem.server||'';body.append(strong,small);const recall=document.createElement('button');recall.textContent='RAPPEL';recall.onclick=()=>recallMemory(mem);const del=document.createElement('button');del.textContent='×';del.setAttribute('aria-label','Supprimer cette mémoire');del.onclick=()=>{settings.memories.splice(index,1);persist();renderMemories()};row.append(body,recall,del);parent.append(row)})}
 $('save').onclick=()=>{const parsed=SuperstarKiwi.parseServer($('server').value);if(!parsed){status('Adresse du KiwiSDR invalide');return}const m={hz:settings.hz,mode:settings.mode,server:parsed.origin+'/'};if(settings.memories.some(x=>x.hz===m.hz&&x.mode===m.mode&&x.server===m.server)){status('Cette fréquence est déjà en mémoire');return}settings.memories.unshift(m);settings.memories=settings.memories.slice(0,120);persist();renderMemories();status('Fréquence mémorisée')};
 function externalLink(){const u=SuperstarKiwi.parseServer($('server').value);if(!u){status('Adresse KiwiSDR invalide');return null}u.searchParams.set('f',(settings.hz/1000).toFixed(2).replace(/0+$/,'').replace(/\.$/,'')+(settings.mode==='nfm'?'nbfm':settings.mode));return u.href}
 $('external').onclick=()=>{const url=externalLink();if(url)window.open(url,'_blank','noopener,noreferrer')};
@@ -188,7 +218,7 @@ $('embed').onclick=()=>{const url=externalLink();if(!url)return;const u=new URL(
 $('closeEmbed').onclick=()=>{$('kiwiFrame').src='about:blank';$('embedView').hidden=true};
 window.addEventListener('pagehide',()=>radio.disconnect(false));
 syncDisplay();renderMemories();connection('HORS LIGNE · appuyez sur ÉCOUTER ICI');
-if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('./sw.js?v=313', {updateViaCache:'none'}).catch(()=>{});
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('./sw.js?v=314', {updateViaCache:'none'}).catch(()=>{});
 
 // V2.7 : sélecteur CB. Les 40 canaux normalisés incluent les sauts de fréquence historiques.
 const CB_FREQ_KHZ=[26965,26975,26985,27005,27015,27025,27035,27055,27065,27075,27085,27105,27115,27125,27135,27155,27165,27175,27185,27205,27215,27225,27255,27235,27245,27265,27275,27285,27295,27305,27315,27325,27335,27345,27355,27365,27375,27385,27395,27405];
@@ -264,4 +294,5 @@ try{if('scrollRestoration' in history)history.scrollRestoration='manual'}catch(_
 function superstarResetScroll(){window.scrollTo(0,0);document.documentElement.scrollTop=0;document.body.scrollTop=0;}
 superstarResetScroll();
 window.addEventListener('pageshow',()=>{superstarResetScroll();requestAnimationFrame(superstarResetScroll)});
+
 

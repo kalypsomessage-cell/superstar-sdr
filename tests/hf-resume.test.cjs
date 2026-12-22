@@ -54,6 +54,10 @@ function app() {
     }
     tune(hz, mode) { commands.push({ hz, mode }); this.cb.tuned(); return true; }
     setVolume() {} setSquelch() {} setRelay() {}
+    connect(server, hz, mode) {
+      this.audioStarted = false; this.ws = null; this.audioFrames = 0;
+      this.cb.state('connecting', 'Connexion test');
+    }
     disconnect() { this.audioStarted = false; this.ws = null; this.cb.state('closed', 'Déconnecté'); }
   }
   const setTimeout = (fn, delay) => { const id = ++nextId; timers.set(id, { fn, at: now+delay }); return id; };
@@ -84,7 +88,11 @@ function app() {
     run(`onMeter({smeter:${db},level:${db},frames:++radio.audioFrames,rate:12000})`);
   };
   const detect = () => { meter(-120, 100); meter(-90, 400); meter(-90, 300); assert.equal(run('scan.state'), 'listening'); };
-  return { run, el, click, tab, adjust, tick, meter, detect, commands, timers };
+  const recall = (hz, mode = 'lsb') => {
+    run(`settings.memories.unshift({hz:${hz},mode:${JSON.stringify(mode)},server:settings.server});renderMemories()`);
+    el('memoryList').children[0].children[1].click();
+  };
+  return { run, el, click, tab, adjust, tick, meter, detect, commands, timers, recall };
 }
 
 test('reproduit le parcours HF → signal à 7.110 MHz → Accord → silence → HF → Reprendre', () => {
@@ -149,4 +157,59 @@ test('CB inchangée : Accord seul ne suspend pas le scan CB ; un réglage fin ar
 test('la perte de connexion invalide la reprise', () => {
   const a = app(); a.click('scanBand'); a.tab('tune'); a.run("onRadioState('closed','Perte du flux')");
   a.tab('hf'); assert.equal(a.run('scan'), null); assert.equal(a.el('resumeScan').disabled, true);
+});
+
+
+test('favori rappelé sans scan préalable : reprise à la fréquence suivante', () => {
+  const a = app(); a.tab('tune'); a.recall(7110090);
+  assert.equal(a.run('settings.hz'), 7110090);
+  assert.equal(a.run('settings.band'), '40m');
+  assert.equal(a.run('scan.state'), 'paused');
+  assert.equal(a.timers.size, 0);
+  a.tab('hf'); assert.equal(a.el('resumeScan').disabled, false);
+  a.click('resumeScan'); assert.equal(a.run('settings.hz'), 7112500);
+});
+
+test('le profil FR est conservé si le favori se trouve sur une de ses bandes', () => {
+  const a = app(); a.click('scanFR'); a.tick(2400*3);
+  a.tab('tune'); a.recall(3697500); a.tab('hf');
+  assert.equal(a.run('scan.name'), 'fr'); assert.equal(a.timers.size, 0);
+  a.click('resumeScan'); assert.equal(a.run('settings.hz'), 3700000);
+  a.tick(2400); assert.equal(a.run('settings.hz'), 14125000);
+});
+
+test('favori dans une autre bande : reprise dans sa bande, pas dans la précédente', () => {
+  const a = app(); a.click('scanFR'); a.tab('tune'); a.recall(18130030,'usb'); a.tab('hf');
+  assert.equal(a.run('scan.name'), 'band'); assert.equal(a.run('settings.band'), '17m');
+  a.click('resumeScan'); assert.equal(a.run('settings.hz'), 18132500);
+  assert.equal(a.run('settings.mode'), 'usb');
+});
+
+test('favori sur le dernier point : retour au début seulement en fin de parcours', () => {
+  const a = app(); a.tab('tune'); a.recall(7200000); a.tab('hf'); a.click('resumeScan');
+  assert.equal(a.run('settings.hz'), 7100000);
+});
+
+test('un favori peut être rappelé puis écouté avant de reprendre le scan', () => {
+  const a = app(); a.run("radio.disconnect()"); a.tab('tune'); a.recall(14200000,'usb');
+  assert.equal(a.el('resumeScan').disabled,true);
+  assert.equal(a.run('scan.state'),'paused');
+  a.click('connect'); assert.equal(a.run('scan.state'),'paused');
+  assert.equal(a.el('resumeScan').disabled,true);
+  a.run("radio.audioStarted=true;radio.ws={readyState:1};onRadioState('audio','Test')");
+  a.tab('hf'); assert.equal(a.el('resumeScan').disabled,false);
+  a.click('resumeScan'); assert.equal(a.run('settings.hz'),14202500);
+});
+
+test('un favori hors plage HF ne crée pas de scan sur une bande incorrecte', () => {
+  const a = app(); a.click('scanBand'); a.tab('tune'); a.recall(27185000,'am');
+  assert.equal(a.run('settings.hz'),27185000); assert.equal(a.run('scan'),null);
+  assert.equal(a.el('resumeScan').disabled,true);
+});
+
+test('réglage fin sur un favori ne détruit pas la position de reprise', () => {
+  const a = app(); a.tab('tune'); a.recall(7110000); a.adjust(100); a.adjust(-10); a.tab('hf');
+  assert.equal(a.run('settings.hz'),7110090);
+  assert.equal(a.el('resumeScan').disabled,false);
+  a.click('resumeScan'); assert.equal(a.run('settings.hz'),7112500);
 });
