@@ -1,0 +1,152 @@
+'use strict';
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const { test } = require('node:test');
+const source = fs.readFileSync(path.join(__dirname, '../app.js'), 'utf8');
+const html = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
+
+function app() {
+  let now = 100000;
+  let nextId = 0;
+  const timers = new Map(), commands = [], elements = new Map();
+  class Element {
+    constructor() {
+      this.children = []; this.dataset = {}; this.value = ''; this.disabled = false;
+      this.textContent = ''; this.listeners = {}; this.classList = { toggle() {}, add() {} };
+    }
+    append(...items) { this.children.push(...items); }
+    appendChild(item) { this.append(item); }
+    replaceChildren(...items) { this.children = items; }
+    addEventListener(event, callback) { this.listeners[event] = callback; }
+    setAttribute() {}
+    click() {
+      if (!this.disabled) { this.onclick?.(); this.listeners.click?.(); }
+    }
+  }
+  for (const [, id] of html.matchAll(/\bid="([^"]+)"/g)) elements.set(id, new Element());
+  for (const [, id] of html.matchAll(/\bid="([^"]+)" disabled/g)) elements.get(id).disabled = true;
+  const fine = [], coarse = [], tabs = [];
+  for (const [, step] of html.matchAll(/data-step="([^"]+)"/g)) {
+    const button = new Element(); button.dataset.step = step;
+    (Math.abs(Number(step)) <= 100 ? fine : coarse).push(button);
+  }
+  for (const [, page] of html.matchAll(/data-page="([^"]+)"/g)) {
+    const button = new Element(); button.dataset.page = page; tabs.push(button);
+  }
+  const doc = {
+    getElementById: id => elements.get(id),
+    createElement: () => new Element(),
+    querySelector: () => null,
+    querySelectorAll: selector => ({
+      '[data-step]': [...fine, ...coarse],
+      '.fine [data-step]': fine,
+      '.tuning [data-step]': coarse,
+      '.pageTabs .tab': tabs
+    })[selector] || [],
+    documentElement: {}, body: {}
+  };
+  class KiwiAudio {
+    constructor(cb) {
+      this.cb = cb; this.audioStarted = true;
+      this.ws = { readyState: 1 }; this.audioFrames = 0;
+    }
+    tune(hz, mode) { commands.push({ hz, mode }); this.cb.tuned(); return true; }
+    setVolume() {} setSquelch() {} setRelay() {}
+    disconnect() { this.audioStarted = false; this.ws = null; this.cb.state('closed', 'Déconnecté'); }
+  }
+  const setTimeout = (fn, delay) => { const id = ++nextId; timers.set(id, { fn, at: now+delay }); return id; };
+  const ctx = vm.createContext({
+    document: doc, window: { addEventListener() {}, scrollTo() {} }, history: {}, navigator: {},
+    localStorage: { getItem: () => null, setItem() {} }, sessionStorage: { getItem: () => null, setItem() {} },
+    SuperstarKiwi: { KiwiAudio, parseServer: value => new URL(value), audioRelayUrl: () => true },
+    WebSocket: { OPEN: 1 }, Date: { now: () => now }, URL, setTimeout, clearTimeout: id => timers.delete(id)
+  });
+  const run = code => vm.runInContext(code, ctx);
+  run(source);
+  run("onRadioState('audio','Test')");
+  const el = id => elements.get(id);
+  const click = id => el(id).click();
+  const tab = page => tabs.find(b => b.dataset.page === page).click();
+  const adjust = step => [...fine, ...coarse].find(b => Number(b.dataset.step) === step).click();
+  const tick = ms => {
+    const end = now + ms;
+    while (true) {
+      const due = [...timers.entries()].sort((a,b) => a[1].at-b[1].at)[0];
+      if (!due || due[1].at > end) break;
+      now = due[1].at; timers.delete(due[0]); due[1].fn();
+    }
+    now = end;
+  };
+  const meter = (db, ms = 0) => {
+    tick(ms);
+    run(`onMeter({smeter:${db},level:${db},frames:++radio.audioFrames,rate:12000})`);
+  };
+  const detect = () => { meter(-120, 100); meter(-90, 400); meter(-90, 300); assert.equal(run('scan.state'), 'listening'); };
+  return { run, el, click, tab, adjust, tick, meter, detect, commands, timers };
+}
+
+test('reproduit le parcours HF → signal à 7.110 MHz → Accord → silence → HF → Reprendre', () => {
+  const a = app(); a.click('scanBand'); a.tick(2400*4);
+  assert.equal(a.run('settings.hz'), 7110000); a.detect();
+  assert.equal(a.run('scan.index'), 5);
+  a.tab('tune'); assert.equal(a.run('scan.state'), 'paused');
+  a.adjust(100); a.adjust(-10);
+  assert.equal(a.run('settings.hz'), 7110090);
+  assert.equal(a.run('settings.band'), '40m');
+  assert.equal(a.timers.size, 0);
+  a.meter(-125, 95000); a.tab('hf');
+  assert.equal(a.run('settings.hz'), 7110090);
+  assert.equal(a.run('scan.index'), 5);
+  assert.equal(a.el('resumeScan').disabled, false);
+  assert.equal(a.el('stopScan').disabled, false);
+  a.click('resumeScan');
+  assert.equal(a.run('settings.hz'), 7112500);
+  assert.equal(a.run('scan.state'), 'running');
+  assert.equal(a.timers.size, 1);
+});
+
+test('même profil en pause reprend le point suivant ; autre profil commence une nouvelle liste', () => {
+  const a = app(); a.click('scanFR'); a.tick(2400*2); a.tab('tune'); a.adjust(-100); a.tab('hf');
+  a.click('scanFR'); assert.equal(a.run('settings.hz'), 7107500);
+  a.tab('tune'); a.tab('hf'); a.click('scanQSO');
+  assert.equal(a.run('scan.name'), 'qso'); assert.equal(a.run('settings.hz'), 3650000);
+});
+
+test('le scan FR conserve son parcours entre les bandes', () => {
+  const a = app(); a.click('scanFR'); a.tick(2400*40); assert.equal(a.run('settings.hz'), 7200000);
+  a.tab('tune'); a.adjust(-10); a.tab('hf'); a.click('resumeScan');
+  assert.equal(a.run('settings.hz'), 3650000); assert.equal(a.run('settings.band'), '80m');
+});
+
+test('le scan QSO revient au premier point seulement après le dernier point de la liste', () => {
+  const a = app(); a.click('scanQSO'); const length = a.run('scan.list.length');
+  a.tick(2400*(length-1)); assert.equal(a.run('settings.hz'), 24990000);
+  a.tab('tune'); a.adjust(-100); a.tab('hf'); a.click('resumeScan');
+  assert.equal(a.run('settings.hz'), 3650000);
+});
+
+test('fin de signal normale reprend automatiquement sans passage dans Accord', () => {
+  const a = app(); a.click('scanBand'); a.detect(); a.meter(-125, 5000);
+  assert.equal(a.run('settings.hz'), 7102500); assert.equal(a.run('scan.state'), 'running');
+});
+
+test('STOP et accord manuel restent des arrêts volontaires ; nouveau scan repart du début', () => {
+  const a = app(); a.click('scanBand'); a.tick(2400*3); a.tab('tune'); a.tab('hf');
+  a.click('stopScan'); assert.equal(a.run('scan'), null); assert.equal(a.el('resumeScan').disabled, true);
+  a.click('scanBand'); assert.equal(a.run('settings.hz'), 7100000);
+  a.tab('tune'); a.adjust(1000); assert.equal(a.run('scan'), null);
+});
+
+test('CB inchangée : Accord seul ne suspend pas le scan CB ; un réglage fin arrête le scan CB', () => {
+  const a = app(); a.el('cbMode').value = 'am'; a.click('cbScan');
+  assert.equal(a.run('scan.name'), 'cb'); a.tab('tune');
+  assert.equal(a.run('scan.state'), 'running'); a.adjust(10);
+  assert.equal(a.run('scan'), null); assert.equal(a.el('cbScan').disabled, false);
+});
+
+test('la perte de connexion invalide la reprise', () => {
+  const a = app(); a.click('scanBand'); a.tab('tune'); a.run("onRadioState('closed','Perte du flux')");
+  a.tab('hf'); assert.equal(a.run('scan'), null); assert.equal(a.el('resumeScan').disabled, true);
+});
