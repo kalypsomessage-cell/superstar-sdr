@@ -31,8 +31,8 @@ function decision(result){
  return 'uncertain';
 }
 class LanguageAgent{
- constructor({makeWorker,onStatus=()=>{},onResult=()=>{},setTimer=setTimeout,clearTimer=clearTimeout}={}){
-  this.makeWorker=makeWorker||(()=>new Worker('./language-worker.js?v=319'));
+ constructor({makeWorker,onStatus=()=>{},onResult=()=>{},setTimer=(fn,ms)=>setTimeout(fn,ms),clearTimer=id=>clearTimeout(id)}={}){
+  this.makeWorker=makeWorker||(()=>new Worker('./language-worker.js?v=3191'));
   this.onStatus=onStatus;this.onResult=onResult;this.setTimer=setTimer;this.clearTimer=clearTimer;
   this.state='off';this.worker=null;this.timer=null;this.job=0;this.captureGeneration=0;this.inflight=null;
   this.reset();

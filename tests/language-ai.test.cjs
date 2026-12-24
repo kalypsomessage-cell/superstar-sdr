@@ -42,3 +42,11 @@ test('rééchantillonnage audio mono 12 kHz → 16 kHz',()=>{
  assert.equal(resample(new Float32Array(12000),12000).length,16000);
  assert.equal(resample(new Float32Array(24000),24000).length,16000);
 });
+test('les minuteries natives ne sont jamais appelées comme méthodes de l’agent',()=>{
+ const assertUnbound=function(){assert.notEqual(this,agent)};
+ const originalSet=globalThis.setTimeout,originalClear=globalThis.clearTimeout;
+ globalThis.setTimeout=assertUnbound;globalThis.clearTimeout=assertUnbound;
+ const agent=new LanguageAgent({makeWorker:()=>({postMessage(){},terminate(){}})});
+ try{agent.start();assert.equal(agent.state,'loading');agent.stop();assert.equal(agent.state,'off')}
+ finally{globalThis.setTimeout=originalSet;globalThis.clearTimeout=originalClear}
+});
