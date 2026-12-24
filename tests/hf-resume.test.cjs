@@ -7,7 +7,7 @@ const { test } = require('node:test');
 const source = fs.readFileSync(path.join(__dirname, '../app.js'), 'utf8');
 const html = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
 
-function app() {
+function app({wakeLock, saved={}, visibility='visible'} = {}) {
   let now = 100000;
   let nextId = 0;
   const timers = new Map(), commands = [], elements = new Map();
@@ -35,7 +35,15 @@ function app() {
   for (const [, page] of html.matchAll(/data-page="([^"]+)"/g)) {
     const button = new Element(); button.dataset.page = page; tabs.push(button);
   }
+  const events = () => {
+    const listeners = new Map();
+    return {
+      addEventListener(type, cb) { if(!listeners.has(type))listeners.set(type,[]);listeners.get(type).push(cb); },
+      emit(type) { for(const cb of listeners.get(type)||[])cb(); }
+    };
+  };
   const doc = {
+    ...events(), visibilityState: visibility,
     getElementById: id => elements.get(id),
     createElement: () => new Element(),
     querySelector: () => null,
@@ -61,9 +69,11 @@ function app() {
     disconnect() { this.audioStarted = false; this.ws = null; this.cb.state('closed', 'Déconnecté'); }
   }
   const setTimeout = (fn, delay) => { const id = ++nextId; timers.set(id, { fn, at: now+delay }); return id; };
+  const win = {...events(), scrollTo() {}};
+  const storage = {value:JSON.stringify(saved)};
   const ctx = vm.createContext({
-    document: doc, window: { addEventListener() {}, scrollTo() {} }, history: {}, navigator: {},
-    localStorage: { getItem: () => null, setItem() {} }, sessionStorage: { getItem: () => null, setItem() {} },
+    document: doc, window: win, history: {}, navigator: {wakeLock}, requestAnimationFrame: () => {},
+    localStorage: { getItem: () => storage.value, setItem: (key,value) => {storage.value=value;} }, sessionStorage: { getItem: () => null, setItem() {} },
     SuperstarKiwi: { KiwiAudio, parseServer: value => new URL(value), audioRelayUrl: () => true },
     WebSocket: { OPEN: 1 }, Date: { now: () => now }, URL, setTimeout, clearTimeout: id => timers.delete(id)
   });
@@ -92,7 +102,7 @@ function app() {
     run(`settings.memories.unshift({hz:${hz},mode:${JSON.stringify(mode)},server:settings.server});renderMemories()`);
     el('memoryList').children[0].children[1].click();
   };
-  return { run, el, click, tab, adjust, tick, meter, detect, commands, timers, recall };
+  return { run, el, click, tab, adjust, tick, meter, detect, commands, timers, recall, doc, win, storage };
 }
 
 test('reproduit le parcours HF → signal à 7.110 MHz → Accord → silence → HF → Reprendre', () => {
@@ -212,4 +222,82 @@ test('réglage fin sur un favori ne détruit pas la position de reprise', () => 
   assert.equal(a.run('settings.hz'),7110090);
   assert.equal(a.el('resumeScan').disabled,false);
   a.click('resumeScan'); assert.equal(a.run('settings.hz'),7112500);
+});
+
+
+const flush = () => new Promise(resolve => setImmediate(resolve));
+function fakeWakeLock() {
+  const calls = [], locks = [];
+  const makeLock = () => {
+    const listeners = [];
+    const lock = {
+      released: false,
+      addEventListener(type, callback) { if(type==='release')listeners.push(callback); },
+      async release() { if(this.released)return;this.released=true;for(const cb of listeners)cb(); }
+    };
+    locks.push(lock);return lock;
+  };
+  const wakeLock = {async request(type) { calls.push(type);return makeLock(); }};
+  return {wakeLock,calls,locks,makeLock};
+}
+test('écran maintenu allumé par défaut et navigation HF/CB/Accord sans nouvelle demande', async () => {
+  const f=fakeWakeLock(), a=app({wakeLock:f.wakeLock});
+  await flush();
+  assert.equal(a.el('keepAwake').value,'on');assert.deepEqual(f.calls,['screen']);
+  assert.match(a.el('wakeStatus').textContent,/^Actif/);
+  a.tab('cb');a.tab('tune');a.tab('hf');a.doc.emit('click');await flush();
+  assert.equal(f.calls.length,1);assert.equal(f.locks[0].released,false);
+});
+test('libération en arrière-plan et réactivation lors du retour visible', async () => {
+  const f=fakeWakeLock(), a=app({wakeLock:f.wakeLock});await flush();
+  a.doc.visibilityState='hidden';a.doc.emit('visibilitychange');await flush();
+  assert.equal(f.locks[0].released,true);assert.match(a.el('wakeStatus').textContent,/arrière-plan/);
+  a.doc.visibilityState='visible';a.doc.emit('visibilitychange');await flush();
+  assert.equal(f.calls.length,2);assert.equal(f.locks[1].released,false);
+  assert.match(a.el('wakeStatus').textContent,/^Actif/);
+});
+test('fermeture de page libère le verrou même avant visibilitychange', async () => {
+  const f=fakeWakeLock(), a=app({wakeLock:f.wakeLock});await flush();
+  a.win.emit('pagehide');await flush();assert.equal(f.locks[0].released,true);
+  a.doc.emit('click');await flush();assert.equal(f.calls.length,1);
+  a.win.emit('pageshow');await flush();assert.equal(f.calls.length,2);
+});
+test('désactivation mémorisée et réactivation à la demande', async () => {
+  const f=fakeWakeLock(), a=app({wakeLock:f.wakeLock});await flush();
+  a.el('keepAwake').value='off';a.el('keepAwake').onchange();await flush();
+  assert.equal(f.locks[0].released,true);assert.equal(JSON.parse(a.storage.value).keepAwake,false);
+  a.doc.visibilityState='hidden';a.doc.emit('visibilitychange');a.doc.visibilityState='visible';a.doc.emit('visibilitychange');await flush();
+  assert.equal(f.calls.length,1);
+  const reopened=app({wakeLock:f.wakeLock,saved:JSON.parse(a.storage.value)});await flush();
+  assert.equal(reopened.el('keepAwake').value,'off');assert.equal(f.calls.length,1);
+  reopened.el('keepAwake').value='on';reopened.el('keepAwake').onchange();await flush();
+  assert.equal(f.calls.length,2);assert.match(reopened.el('wakeStatus').textContent,/^Actif/);
+});
+test('API absente : état explicite et aucune erreur sur le scan', () => {
+  const a=app();
+  assert.match(a.el('wakeStatus').textContent,/Non pris en charge/);
+  a.click('scanBand');assert.equal(a.run('scan.state'),'running');
+});
+test('refus ou retrait système : statut réel et nouvel essai au toucher', async () => {
+  const f=fakeWakeLock();let attempts=0;
+  const a=app({wakeLock:{async request(type) {if(++attempts===1)throw Error('NotAllowedError');return f.wakeLock.request(type);}}});
+  await flush();assert.match(a.el('wakeStatus').textContent,/En attente/);
+  a.doc.emit('click');await flush();assert.match(a.el('wakeStatus').textContent,/^Actif/);
+  await f.locks[0].release();assert.match(a.el('wakeStatus').textContent,/En attente/);
+  a.doc.emit('click');await flush();assert.match(a.el('wakeStatus').textContent,/^Actif/);
+});
+test('réponse retardée après masquage : relâcher le verrou périmé et reprendre seulement au retour', async () => {
+  const f=fakeWakeLock();let resolveFirst, attempts=0;
+  const a=app({wakeLock:{request(type){if(++attempts===1)return new Promise(resolve=>{resolveFirst=resolve;});return f.wakeLock.request(type);}}});
+  a.doc.visibilityState='hidden';a.doc.emit('visibilitychange');
+  a.doc.visibilityState='visible';a.doc.emit('visibilitychange');
+  const stale=f.makeLock();resolveFirst(stale);await flush();
+  assert.equal(stale.released,true);assert.equal(attempts,2);assert.equal(f.locks[1].released,false);
+  assert.match(a.el('wakeStatus').textContent,/^Actif/);
+});
+test('pas de demande de maintien écran lors d’un lancement non visible', async () => {
+  const f=fakeWakeLock(), a=app({wakeLock:f.wakeLock,visibility:'hidden'});await flush();
+  assert.equal(f.calls.length,0);
+  a.doc.visibilityState='visible';a.doc.emit('visibilitychange');await flush();
+  assert.equal(f.calls.length,1);
 });

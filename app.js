@@ -12,8 +12,9 @@ const KEY='superstar-mobile-v1', DEFAULT='http://22859.proxy.kiwisdr.com:8073/',
 const $=id=>document.getElementById(id);
 const format=hz=>(hz/1e6).toFixed(5);
 const safeHz=hz=>Number.isFinite(hz)&&hz>=10000&&hz<=30000000;
-let settings={hz:7150000,mode:'lsb',band:'40m',server:DEFAULT,relay:DEFAULT_RELAY,volume:70,squelch:-105,memories:[],scanSpeed:'normal',receiverId:'original'};
+let settings={hz:7150000,mode:'lsb',band:'40m',server:DEFAULT,relay:DEFAULT_RELAY,volume:70,squelch:-105,memories:[],scanSpeed:'normal',receiverId:'original',keepAwake:true};
 try{const saved=JSON.parse(localStorage.getItem(KEY)||'{}');if(saved&&typeof saved==='object')settings={...settings,...saved}}catch(_){}
+settings.keepAwake=settings.keepAwake!==false;
 if(!safeHz(settings.hz))settings.hz=7150000;
 if(!['am','lsb','usb','nbfm','nfm'].includes(settings.mode))settings.mode='lsb';
 if(!SuperstarKiwi.parseServer(settings.server))settings.server=DEFAULT;
@@ -218,7 +219,7 @@ $('embed').onclick=()=>{const url=externalLink();if(!url)return;const u=new URL(
 $('closeEmbed').onclick=()=>{$('kiwiFrame').src='about:blank';$('embedView').hidden=true};
 window.addEventListener('pagehide',()=>radio.disconnect(false));
 syncDisplay();renderMemories();connection('HORS LIGNE · appuyez sur ÉCOUTER ICI');
-if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('./sw.js?v=314', {updateViaCache:'none'}).catch(()=>{});
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('./sw.js?v=315', {updateViaCache:'none'}).catch(()=>{});
 
 // V2.7 : sélecteur CB. Les 40 canaux normalisés incluent les sauts de fréquence historiques.
 const CB_FREQ_KHZ=[26965,26975,26985,27005,27015,27025,27035,27055,27065,27075,27085,27105,27115,27125,27135,27155,27165,27175,27185,27205,27215,27225,27255,27235,27245,27265,27275,27285,27295,27305,27315,27325,27335,27345,27355,27365,27375,27385,27395,27405];
@@ -270,6 +271,7 @@ showCb();
  move('.drawer:has(#memoryList)','tune');
  move('.rxQuick','settings');
  move('.speedQuick','settings');
+ move('#wakeSettings','settings');
  move('.drawer:has(#diag)','settings');
  // Scan HF directement visible, sans clic supplémentaire.
  const hf=document.getElementById('hfDrawer');if(hf){hf.open=true;hf.classList.add('flatDrawer');}
@@ -295,4 +297,54 @@ function superstarResetScroll(){window.scrollTo(0,0);document.documentElement.sc
 superstarResetScroll();
 window.addEventListener('pageshow',()=>{superstarResetScroll();requestAnimationFrame(superstarResetScroll)});
 
-
+// V3.1.5 : maintien de l'écran actif uniquement lorsque Superstar est au premier plan.
+(function initScreenWake(){
+ const control=$('keepAwake'), note=$('wakeStatus');
+ let lock=null, pending=false, generation=0, pageActive=true;
+ const supported=()=>typeof navigator.wakeLock?.request==='function';
+ const wanted=()=>settings.keepAwake&&pageActive&&document.visibilityState==='visible';
+ function render(){
+  note.textContent=!settings.keepAwake?'Verrouillage automatique normal'
+   :!supported()?'Non pris en charge par ce navigateur'
+   :!wanted()?'En pause · application en arrière-plan'
+   :lock&&!lock.released?'Actif · écran maintenu allumé'
+   :pending?'Activation…':'En attente · touchez l’écran pour réessayer';
+ }
+ async function acquire(){
+  if(!wanted()||!supported()||pending||(lock&&!lock.released)){render();return}
+  pending=true;const token=generation;render();
+  try{
+   const next=await navigator.wakeLock.request('screen');
+   // Une demande retardée ne doit jamais maintenir l'écran en arrière-plan.
+   if(token!==generation||!wanted()||next.released){
+    if(!next.released)await next.release();
+    return;
+   }
+   lock=next;
+   next.addEventListener('release',()=>{
+    if(lock===next){lock=null;render()}
+   });
+  }catch(_){/* iOS peut refuser ou retirer l'autorisation, notamment en économie d'énergie. */}
+  finally{
+   pending=false;render();
+   // Si l'application est revenue au premier plan pendant l'ancienne demande, réessayer.
+   if(token!==generation&&wanted())void acquire();
+  }
+ }
+ function sync(){
+  if(wanted()){void acquire();return}
+  generation++;
+  const previous=lock;lock=null;
+  if(previous&&!previous.released)void previous.release().catch(()=>{});
+  render();
+ }
+ control.value=settings.keepAwake?'on':'off';
+ control.onchange=()=>{settings.keepAwake=control.value==='on';persist();sync()};
+ document.addEventListener('visibilitychange',sync);
+ // Un toucher permet de relancer une demande refusée sans minuterie ni lecture artificielle.
+ document.addEventListener('click',sync);
+ window.addEventListener('focus',sync);
+ window.addEventListener('pageshow',()=>{pageActive=true;sync()});
+ window.addEventListener('pagehide',()=>{pageActive=false;sync()});
+ sync();
+})();
