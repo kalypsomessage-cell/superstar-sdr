@@ -93,3 +93,36 @@ html,body{scroll-behavior:auto!important;overflow-anchor:none;}
  #appRoot[data-page="hf"] .radio-art img{max-height:clamp(76px,calc(100dvh - 565px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)),150px)!important}
  #page-hf:not([hidden]){gap:4px}
 }
+
+/* V3.1.8 : accès aux réseaux · onglet de même hauteur que la navigation d'origine */
+.pageTabs{grid-template-columns:repeat(5,minmax(0,1fr))}
+.pageTabs .tab{font-size:clamp(10px,2.85vw,12px);white-space:nowrap;letter-spacing:-.2px}
+#page-networks{min-height:0}
+#page-networks .networkPanel{padding:9px;display:grid;gap:8px}
+.networkCats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.networkCats button{font-size:10px;min-height:42px;padding:4px 1px}
+.networkCats button[aria-pressed="true"]{background:linear-gradient(#0874a4,#084c74);border-color:#50c8f3}
+.networkLabel{font-size:10px;font-weight:800;color:#a8c2cd}
+.networkPick{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:6px}
+.networkPick select{width:100%;min-width:0;background:#071723;color:#f4f8ff;border:1px solid #6c8798;border-radius:8px;padding:7px;font-size:13px;font-weight:700}
+.networkPick button{font-size:25px;padding:0}
+.networkInfo{min-width:0;background:#06131d;border:1px solid #446477;border-radius:8px;padding:8px;display:grid;gap:5px}
+.networkInfo strong{font-size:15px;color:#42e3ff}
+.networkInfo small{font-size:11px;color:#81dba6}
+.networkInfo p,.networkHint{font-size:11px;line-height:1.35;color:#bad0dc;margin:0}
+.networkActions{display:grid;grid-template-columns:1.2fr 1fr;gap:6px}
+.networkActions>*{min-height:43px;display:flex;align-items:center;justify-content:center;text-decoration:none;font-size:12px}
+.networkActions .netPrimary{background:linear-gradient(#20bc50,#08772a);border:1px solid #60ff84;border-radius:10px;color:#fff;font-weight:800}
+.networkActions button{padding:4px}
+.networkView{padding:calc(8px + env(safe-area-inset-top,0px)) 8px calc(8px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:7px}
+.networkView .embedHeader{align-items:center;gap:6px}
+.networkView .embedHeader strong{font-size:14px}
+.networkViewNote{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11px;color:#b8cdd8}
+.networkViewNote a{color:#55d5ff;padding:7px;font-weight:700}
+.networkView iframe{flex:1;min-height:0;height:auto;background:#fff}
+#appRoot[data-page="networks"] .radioBar{display:none}
+#appRoot[data-page="networks"] #status{display:none}
+@media(max-width:430px){.pageTabs .tab{padding:7px 1px;min-height:43px}.networkCats button{font-size:10px}.networkPanel .head h2{font-size:15px}}
+/* Le bouton ARRÊTER reste accessible si une écoute HF/CB était déjà active. */
+#appRoot[data-page="networks"]:has(#disconnect:not([disabled])) .radioBar{display:block}
+@media(max-width:360px){.pageTabs .tab{font-size:10px;white-space:normal;line-height:1.05}}
