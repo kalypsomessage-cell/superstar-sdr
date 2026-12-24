@@ -42,11 +42,12 @@ function app({wakeLock, saved={}, visibility='visible'} = {}) {
       emit(type) { for(const cb of listeners.get(type)||[])cb(); }
     };
   };
+  const mappedSelectors = {'.fine':new Element(),'.quick':new Element(),'.drawer:has(#bands)':new Element(),'.rxQuick':new Element(),'.speedQuick':new Element(),'.drawer:has(#diag)':new Element()};
   const doc = {
     ...events(), visibilityState: visibility,
     getElementById: id => elements.get(id),
     createElement: () => new Element(),
-    querySelector: () => null,
+    querySelector: selector => selector.startsWith('#')?elements.get(selector.slice(1)):mappedSelectors[selector]||null,
     querySelectorAll: selector => ({
       '[data-step]': [...fine, ...coarse],
       '.fine [data-step]': fine,
@@ -300,4 +301,41 @@ test('pas de demande de maintien écran lors d’un lancement non visible', asyn
   assert.equal(f.calls.length,0);
   a.doc.visibilityState='visible';a.doc.emit('visibilitychange');await flush();
   assert.equal(f.calls.length,1);
+});
+
+
+test('les réglages fins, le squelch et les favoris sont directement sur HF', () => {
+  const a=app();
+  const hf=a.el('page-hf'), tune=a.el('page-tune');
+  assert.equal(a.el('appRoot').dataset.page,'hf');
+  assert.ok(hf.children.includes(a.el('hfDrawer')));
+  assert.ok(hf.children.includes(a.doc.querySelector('.fine')));
+  assert.ok(hf.children.includes(a.el('memoryDrawer')));
+  assert.ok(!tune.children.includes(a.el('memoryDrawer')));
+  assert.ok(tune.children.includes(a.doc.querySelector('.quick')));
+  assert.match(html,/<section class="fine">[\s\S]*?id="squelchUnit"[\s\S]*?<\/section>/);
+  assert.equal([...html.matchAll(/id="squelch"/g)].length,1);
+  a.click('scanBand');a.tick(2400*4);a.detect();a.adjust(100);
+  assert.equal(a.run('scan.state'),'paused');
+  assert.equal(a.el('resumeScan').disabled,false);
+  a.click('resumeScan');assert.equal(a.run('settings.hz'),7112500);
+});
+
+test('ouvrir les favoris directement sur HF suspend le scan et rappeler referme le tiroir', () => {
+  const a=app();a.click('scanBand');a.tick(2400*3);
+  const drawer=a.el('memoryDrawer');drawer.open=true;drawer.listeners.toggle();
+  assert.equal(a.run('scan.state'),'paused');
+  assert.equal(a.timers.size,0);
+  a.recall(7110090);assert.equal(drawer.open,false);
+  assert.equal(a.el('appRoot').dataset.page,'hf');
+  assert.equal(a.el('resumeScan').disabled,false);
+  a.click('resumeScan');assert.equal(a.run('settings.hz'),7112500);
+});
+
+test('le tiroir des favoris se referme à la navigation et ne modifie pas le profil de scan', () => {
+  const a=app();a.click('scanFR');a.tick(2400*2);
+  a.el('memoryDrawer').open=true;a.el('memoryDrawer').listeners.toggle();
+  a.tab('settings');assert.equal(a.el('memoryDrawer').open,false);
+  a.tab('hf');a.click('resumeScan');
+  assert.equal(a.run('scan.name'),'fr');assert.equal(a.run('settings.hz'),7107500);
 });
