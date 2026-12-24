@@ -90,7 +90,11 @@ class KiwiAudio{
   this.cb.meter?.({smeter:this.smeter,level:this.lastRms,frames:this.audioFrames,rate:this.sampleRate});
   if(!this.audioStarted){this.audioStarted=true;this.notify('audio','Trames audio KiwiSDR reçues · lecture en cours')}
   // Le callback de mesure peut déclencher un nouvel accord du scanner.
-  if(audible&&this.volume>0&&this.hz===hz&&this.mode===mode)this.play(samples)
+  if(this.hz===hz&&this.mode===mode){
+   // La copie pour l'IA est facultative et ne doit jamais interrompre le son.
+   try{this.cb.audio?.({samples,rate:this.sampleRate,hz,mode,smeter:this.smeter,audible})}catch(_){}
+   if(audible&&this.volume>0)this.play(samples)
+  }
  }
  decodeADPCM(payload){const out=new Float32Array(payload.length*2);let j=0;for(let b of payload){for(const nib of [b&15,(b>>>4)&15]){const step=STEP_TABLE[this.decoderIndex];let diff=step>>3;if(nib&4)diff+=step;if(nib&2)diff+=step>>1;if(nib&1)diff+=step>>2;this.decoderSample=clamp(this.decoderSample+((nib&8)?-diff:diff),-32768,32767);this.decoderIndex=clamp(this.decoderIndex+INDEX_TABLE[nib&7],0,88);out[j++]=this.decoderSample/32768}}return out}
  play(samples){const ctx=this.context;if(!ctx||ctx.state==='closed')return;const now=ctx.currentTime;if(this.nextTime<now||this.nextTime>now+0.75)this.nextTime=now+0.09;const b=ctx.createBuffer(1,samples.length,this.sampleRate);b.getChannelData(0).set(samples);const src=ctx.createBufferSource();src.buffer=b;const gain=ctx.createGain();gain.gain.value=this.volume;src.connect(gain);gain.connect(ctx.destination);src.onended=()=>{src.disconnect();gain.disconnect()};src.start(this.nextTime);this.nextTime+=b.duration}

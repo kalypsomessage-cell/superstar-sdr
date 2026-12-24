@@ -25,7 +25,7 @@ function app(saved, active=false){
 }
 test('nouvel onglet et cache versionnés sans modifier les quatre onglets existants',()=>{
  for(const page of ['hf','cb','networks','tune','settings'])assert.match(html,new RegExp('data-page="'+page+'"'));
- assert.match(html,/networks.js\?v=318/);assert.match(sw,/networks.js/);assert.match(sw,/v318/);
+ assert.match(html,/networks.js\?v=318/);assert.match(sw,/networks.js/);assert.match(sw,/v319/);
 });
 test('les cinq familles ont des sources HTTPS et pas de CB ni de radiodiffuseurs publics',()=>{
  const a=app();const sources=a.run('NETWORKS');

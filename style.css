@@ -126,3 +126,13 @@ html,body{scroll-behavior:auto!important;overflow-anchor:none;}
 /* Le bouton ARRÊTER reste accessible si une écoute HF/CB était déjà active. */
 #appRoot[data-page="networks"]:has(#disconnect:not([disabled])) .radioBar{display:block}
 @media(max-width:360px){.pageTabs .tab{font-size:10px;white-space:normal;line-height:1.05}}
+
+/* V3.1.9 — IA locale, un contrôle compact dans la ligne HF existante. */
+.aiHead{display:flex;align-items:center;gap:5px;min-width:0}
+#aiToggle{min-height:26px;padding:3px 6px;font-size:10px;border-color:#528299;white-space:nowrap;line-height:16px}
+#aiToggle.aiActive{color:#8eefa9;border-color:#5ce59a;background:#103b2e}
+#aiIndicator{max-width:90px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:9px;color:#90d9f3}
+#aiIndicator:empty{display:none}
+#scanState{white-space:nowrap}
+.aiSettings #aiStatus{font-size:12px;color:#81dba6;margin:7px 0}
+@media(max-width:390px){#aiToggle{padding:2px 4px;min-height:25px}#aiIndicator{max-width:73px;font-size:8px}.aiHead{gap:4px}#scanState{font-size:10px}}

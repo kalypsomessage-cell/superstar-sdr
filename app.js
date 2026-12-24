@@ -23,8 +23,8 @@ if(!['normal','fast'].includes(settings.scanSpeed))settings.scanSpeed='normal';
 if(!RECEIVERS.some(r=>r.id===settings.receiverId)){settings.receiverId='original';settings.server=DEFAULT;settings.relay=DEFAULT_RELAY;}
 if(!Array.isArray(settings.memories))settings.memories=[];
 settings.memories=settings.memories.filter(m=>safeHz(m.hz)&&['am','lsb','usb','nbfm','nfm'].includes(m.mode)).slice(0,120);
-const radio=new SuperstarKiwi.KiwiAudio({state:onRadioState,meter:onMeter,tuned:()=>{syncDisplay();},});
-let lastDb=-100;let radioConnected=false;let scan=null;let liveMode='offline';let manualEditing=false;
+const radio=new SuperstarKiwi.KiwiAudio({state:onRadioState,meter:onMeter,tuned:()=>{resetLanguageCapture();syncDisplay();},audio:onLanguageAudio});
+let lastDb=-100;let radioConnected=false;let scan=null;let liveMode='offline';let manualEditing=false;let languageAgent=null;let languageScanEpoch=0;
 function status(s){$('status').textContent=s}
 function connection(s,bad=false,ok=false){$('connection').textContent=s;$('connection').classList.toggle('bad',bad);$('connection').classList.toggle('ok',ok)}
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(settings))}catch(_){status('Attention : sauvegarde locale indisponible')}}
@@ -36,12 +36,12 @@ function syncDisplay(){
  for(const btn of $('bands').children)btn.classList.toggle('active',btn.dataset.band===settings.band);
  persist();updateScanPanel(scan?(scan.state==='running'?'BALAYAGE':scan.state==='listening'?'ÉCOUTE':'PAUSE'):'PRÊT')
 }
-function scanStop(message='Scan arrêté'){if(scan){clearTimeout(scan.timer);scan=null}if($('cbScanStop'))$('cbScanStop').disabled=true;if($('cbScan'))$('cbScan').disabled=false;if($('cbScanState'))$('cbScanState').textContent='PRÊT';for(const id of ['pauseScan','resumeScan','stopScan'])$(id).disabled=true;status(message);$('scanInfo').textContent='';updateScanPanel('ARRÊTÉ')}
+function scanStop(message='Scan arrêté'){resetLanguageCapture();if(scan){clearTimeout(scan.timer);scan=null}if($('cbScanStop'))$('cbScanStop').disabled=true;if($('cbScan'))$('cbScan').disabled=false;if($('cbScanState'))$('cbScanState').textContent='PRÊT';for(const id of ['pauseScan','resumeScan','stopScan'])$(id).disabled=true;status(message);$('scanInfo').textContent='';updateScanPanel('ARRÊTÉ')}
 function updateScanPanel(state){if($('cbScanState')&&scan&&scan.name==='cb')$('cbScanState').textContent=state;if($('scanFrequency'))$('scanFrequency').textContent=format(settings.hz)+' MHz · '+settings.mode.toUpperCase();if($('scanState'))$('scanState').textContent=state}
 function scanReady(){return radioConnected&&radio.audioStarted&&radio.ws?.readyState===WebSocket.OPEN}
 function pauseScan(message='Balayage en pause'){
  if(!scan||!['running','listening'].includes(scan.state))return false;
- clearTimeout(scan.timer);scan.timer=null;scan.state='paused';
+ resetLanguageCapture();clearTimeout(scan.timer);scan.timer=null;scan.state='paused';
  $('pauseScan').disabled=true;$('resumeScan').disabled=!scanReady();
  status(message);updateScanPanel('PAUSE MANUELLE');return true;
 }
@@ -184,7 +184,7 @@ function startScan(name){if(!scanReady()){status('SCAN INDISPONIBLE : attendre d
  if(scan&&scan.name===name&&scan.state==='paused'){resumeScan();return}
  scanStop('Nouveau balayage');let list=name==='fr'?SCAN_SETS.fr:name==='qso'?SCAN_SETS.qso:(()=>{const b=BANDS.find(b=>b.id===settings.band)||BANDS[1];return range(b.start,b.end,2500,b.mode,b.label)})();
  scan=makeHfScan(name,list);$('stopScan').disabled=false;$('pauseScan').disabled=false;$('resumeScan').disabled=true;scanStep()}
-function scanStep(){if(!scan||scan.state!=='running')return;const s=scan;const next=s.list[s.index%s.list.length];s.index++;if(s.name==='cb'){s.channel=next.channel;cbChannel=next.channel;showCb();$('cbScanState').textContent='BALAYAGE';}
+function scanStep(){if(!scan||scan.state!=='running')return;resetLanguageCapture();const s=scan;const next=s.list[s.index%s.list.length];s.index++;if(s.name==='cb'){s.channel=next.channel;cbChannel=next.channel;showCb();$('cbScanState').textContent='BALAYAGE';}
  if(!radio.tune(next.hz,next.mode)){scanStop('Scan stoppé : accord refusé');return}
  settings.hz=next.hz;settings.mode=next.mode;settings.band=BANDS.find(b=>next.hz>=b.start&&next.hz<=b.end)?.id||null;syncDisplay();s.hits=0;s.threshold=0;s.noiseSamples=[];s.calibrated=false;s.hitSince=0;s.startAt=Date.now();s.lastFrames=radio.audioFrames;status(`SCAN ${s.name.toUpperCase()} · ${format(next.hz)} MHz ${next.mode.toUpperCase()}`);$('scanInfo').textContent=`Recherche d’activité : ${next.name} · ${s.index}/${s.list.length} positions`;updateScanPanel('BALAYAGE');s.timer=setTimeout(scanStep,scanDuration(s.name))}
 $('scanFR').onclick=()=>startScan('fr');$('scanQSO').onclick=()=>startScan('qso');$('scanBand').onclick=()=>startScan('band');
@@ -223,7 +223,7 @@ $('embed').onclick=()=>{const url=externalLink();if(!url)return;const u=new URL(
 $('closeEmbed').onclick=()=>{$('kiwiFrame').src='about:blank';$('embedView').hidden=true};
 window.addEventListener('pagehide',()=>radio.disconnect(false));
 syncDisplay();renderMemories();connection('HORS LIGNE · appuyez sur ÉCOUTER ICI');
-if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('./sw.js?v=318', {updateViaCache:'none'}).catch(()=>{});
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('./sw.js?v=319', {updateViaCache:'none'}).catch(()=>{});
 
 // V2.7 : sélecteur CB. Les 40 canaux normalisés incluent les sauts de fréquence historiques.
 const CB_FREQ_KHZ=[26965,26975,26985,27005,27015,27025,27035,27055,27065,27075,27085,27105,27115,27125,27135,27155,27165,27175,27185,27205,27215,27225,27255,27235,27245,27265,27275,27285,27295,27305,27315,27325,27335,27345,27355,27365,27375,27385,27395,27405];
@@ -356,3 +356,51 @@ window.addEventListener('pageshow',()=>{superstarResetScroll();requestAnimationF
 })();
 
 
+
+// V3.1.9 : agent de détection locale, facultatif. Pas d'accès aux flux des iframes.
+function resetLanguageCapture(){languageScanEpoch++;languageAgent?.reset()}
+function languageTag(hz,mode){return languageScanEpoch+':'+hz+':'+mode}
+function onLanguageAudio(frame){
+ if(!languageAgent?.enabled||document.visibilityState!=='visible'||!radioConnected)return;
+ if(scan&&scan.state!=='listening')return;
+ if(scan?.name==='cb'||!BANDS.some(b=>frame.hz>=b.start&&frame.hz<=b.end))return;
+ const page=$('appRoot').dataset.page;
+ if(page!=='hf'&&page!=='tune')return;
+ languageAgent.push({...frame,tag:languageTag(frame.hz,frame.mode)});
+}
+(function initLanguageAI(){
+ if(!window.SuperstarLanguageAI)return;
+ const button=$('aiToggle'),detail=$('aiStatus'),badge=$('aiIndicator');
+ const update=(state,message)=>{
+  detail.textContent=message;
+  button.textContent=state==='off'||state==='error'?'IA FR':state==='loading'?'IA…':state==='busy'?'IA ↻':'IA FR ✓';
+  button.setAttribute('aria-pressed',String(state!=='off'&&state!=='error'));
+  button.classList.toggle('aiActive',state==='ready'||state==='busy');
+  button.title=message;
+  badge.textContent=state==='off'?'':state==='error'?'IA INDISPO':message.startsWith('Français probable')?'FR '+message.match(/(\d+) %/)?.[1]+' %':state==='loading'?'CHARGEMENT':state==='busy'?'ANALYSE':message.startsWith('Autre langue')?'AUTRE LANGUE':'';
+ };
+ languageAgent=new window.SuperstarLanguageAI.LanguageAgent({
+  onStatus:update,
+  onResult:r=>{
+   if(r.tag!==languageTag(settings.hz,settings.mode)||document.visibilityState!=='visible'||!radioConnected||!['hf','tune'].includes($('appRoot').dataset.page))return;
+   if(r.kind==='french'){
+    status('IA : français probable · '+Math.round(r.score*100)+' % · écoute conservée');
+    if(scan?.state==='listening')$('scanInfo').textContent='IA : français probable · '+Math.round(r.score*100)+' %';
+   }
+   // Deux détections indépendantes à haute confiance sur la même fréquence :
+   // seule cette situation permet à l'IA de poursuivre le scan. Le choix
+   // explicite PAUSE / ACCORD / favori reste toujours prioritaire.
+   if(r.skip&&scan?.state==='listening'&&scan.name!=='cb'){
+    scan.state='running';$('pauseScan').disabled=false;$('resumeScan').disabled=true;
+    scanStep();status('IA : autre langue confirmée · reprise du balayage');
+   }
+  }
+ });
+ button.onclick=()=>{
+  if(languageAgent.worker){languageAgent.stop();return;}
+  if(!window.confirm('Activer IA FR sur les bandes HF radioamateurs ? Deux modèles ouverts à télécharger (environ 100 Mo, Wi-Fi conseillé). Analyse locale et éphémère, sans envoi du son.'))return;
+  languageAgent.start();
+ };
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')resetLanguageCapture()});
+ window.addEventListener('pagehide',()=>languageAgent.stop());
+})();
