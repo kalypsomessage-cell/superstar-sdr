@@ -172,3 +172,8 @@ html,body{scroll-behavior:auto!important;overflow-anchor:none;}
 #abRef[hidden]{display:none}
 .abActions{grid-template-columns:1.15fr 1.05fr .85fr}
 .abActions>*{font-size:10px;padding:4px 2px}
+
+/* V3.2.1 : écoute interne uniquement, commandes cohérentes avec HF. */
+.abActions .netPrimary,.networkActions .netPrimary{background:linear-gradient(#20bc50,#08772a);border:1px solid #60ff84;color:#fff}
+.abActions .netPrimary{font-size:11px;padding:4px 2px}
+.networkActions .netPrimary{font-size:12px;padding:4px 2px}
