@@ -136,3 +136,39 @@ html,body{scroll-behavior:auto!important;overflow-anchor:none;}
 #scanState{white-space:nowrap}
 .aiSettings #aiStatus{font-size:12px;color:#81dba6;margin:7px 0}
 @media(max-width:390px){#aiToggle{padding:2px 4px;min-height:25px}#aiIndicator{max-width:73px;font-size:8px}.aiHead{gap:4px}#scanState{font-size:10px}}
+
+/* V3.2.0 : onglet ALL BAND autonome, sans modifier la hauteur de la barre HF. */
+.pageTabs{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+.pageTabs .tab{font-size:clamp(10px,2.4vw,12px);white-space:normal;line-height:1.12}
+#page-allband{min-height:0}
+#page-allband .allBandPanel{display:grid;gap:7px;padding:8px}
+.allBandPanel .head h2{font-size:15px;margin:0}
+#abCount{font-size:11px;color:#90d9f3}
+.abFilters{display:grid;grid-template-columns:1fr 1.4fr;gap:6px;min-width:0}
+.abFilters label{font-size:10px;font-weight:800;min-width:0;color:#b8cdd8;display:grid;gap:3px}
+.abFilters input,.abFilters select,.abPicker select{width:100%;min-width:0;border:1px solid #536f83;border-radius:8px;background:#071723;color:#f4f8ff;padding:7px;font-size:13px;min-height:38px}
+.abMode{display:flex;align-items:center;justify-content:space-between;font-size:11px;color:#a8c2cd;gap:5px}
+.abMode label{display:flex;align-items:center;gap:5px;font-weight:700}
+.abMode input{accent-color:#42d7f0;width:17px;height:17px;margin:0}
+.abPicker{display:grid;grid-template-columns:minmax(0,1fr) 42px;gap:5px}
+.abPicker button{padding:0;font-size:23px;min-height:38px}
+.abSelected{border:1px solid #446477;border-radius:8px;padding:7px;background:#06131d;display:grid;gap:4px;min-width:0}
+.abSelected strong{color:#42e3ff;font-size:14px}
+.abSelected small{color:#81dba6;font-size:11px}
+.abSelected p,.abHint{font-size:11px;line-height:1.3;margin:0;color:#bad0dc}
+.abActions{display:grid;grid-template-columns:1.3fr 1fr;gap:6px}
+.abActions a,.abActions button,.abLinks a{display:flex;align-items:center;justify-content:center;text-decoration:none;text-align:center;border-radius:8px;font-size:12px;min-height:39px;font-weight:800;color:#f4f8ff}
+#abOpen{background:linear-gradient(#20bc50,#08772a);border:1px solid #60ff84}
+#abOpen[aria-disabled=true]{opacity:.35;pointer-events:none}
+#abFavorite[aria-pressed=true]{color:#ffdc75;border-color:#ffdc75}
+.abDirectories h3{margin:0 0 4px;font-size:10px;color:#b8cdd8}
+.abLinks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.abLinks a{background:#1c3041;border:1px solid #517b95;min-height:34px;font-size:10px}
+#appRoot[data-page="allband"] .radioBar,#appRoot[data-page="allband"] #status{display:none}
+#appRoot[data-page="allband"]:has(#disconnect:not([disabled])) .radioBar{display:block}
+@media(max-width:430px){.pageTabs .tab{font-size:10px;min-height:43px;padding:5px 1px}}
+@media(max-width:360px){.pageTabs .tab{font-size:9px}}
+#abRef{color:#8ed8ee;font-size:10px;justify-self:start}
+#abRef[hidden]{display:none}
+.abActions{grid-template-columns:1.15fr 1.05fr .85fr}
+.abActions>*{font-size:10px;padding:4px 2px}

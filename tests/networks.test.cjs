@@ -24,8 +24,8 @@ function app(saved, active=false){
  return {el,cat:id=>cats.find(c=>c.dataset.networkCat===id).click(),getSaved:()=>saved,run:x=>vm.runInContext(x,sandbox),win,counts:()=>({stops,disconnects})}
 }
 test('nouvel onglet et cache versionnés sans modifier les quatre onglets existants',()=>{
- for(const page of ['hf','cb','networks','tune','settings'])assert.match(html,new RegExp('data-page="'+page+'"'));
- assert.match(html,/networks.js\?v=318/);assert.match(sw,/networks.js/);assert.match(sw,/v319/);
+ for(const page of ['hf','cb','networks','allband','tune','settings'])assert.match(html,new RegExp('data-page="'+page+'"'));
+ assert.match(html,/networks.js\?v=318/);assert.match(sw,/networks.js/);assert.match(sw,/v320/);
 });
 test('les cinq familles ont des sources HTTPS et pas de CB ni de radiodiffuseurs publics',()=>{
  const a=app();const sources=a.run('NETWORKS');
