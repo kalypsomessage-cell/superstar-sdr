@@ -3,30 +3,30 @@
 // Les sources pointent sur des lecteurs et flux publiés ou sur les instructions officielles
 // d'accès aux salons. La disponibilité des conversations dépend des fournisseurs.
 const NETWORKS = Object.freeze([
- {id:'ara',cat:'web',name:'ARA · F1SYH Miribel',meta:'Radioamateur · 433,525 MHz · audio direct',description:'Flux MP3 de réception radio publié par F1SYH. Écoute avec le moteur audio de Superstar, sans page web.',audio:'https://ara.pulsraider.com/svx-audio/live.mp3',url:'https://www.f1syh.ampr.org/ara.php',embed:false},
- {id:'studio104',cat:'pmr',name:'Studio 104',meta:'PMR • réseau francophone',description:'Tableau du réseau vocal. Consultez les connexions et le lecteur proposé par le réseau.',url:'https://studio104.radiopmr.fr/',embed:true},
- {id:'bordeaux',cat:'pmr',name:'PMR446 Bordeaux',meta:'PMR • SvxLink / Mumble',description:'Réseau vocal ouvert ; activité sur le tableau. Pour écouter ou participer, suivez les accès Mumble du fournisseur.',url:'https://pmr.websdrbordeaux.fr/',embed:true},
- {id:'alsace68',cat:'pmr',name:'Alsace 68 PMR',meta:'446.19375 MHz • canal 16',description:'Passerelle PMR reliée au Studio 104. Fiche du réseau et accès public ; réception radio selon le récepteur.',url:'https://cluster446.fr/repeteurs-details-200.html',embed:false},
- {id:'aigoual-pmr',cat:'pmr',name:'Mont Aigoual · SDR',meta:'446.00625–446.19375 MHz • NFM',description:'Récepteur à choisir sur la page OpenWebRX. Écoutez uniquement les échanges ouverts au public.',url:'https://sdraigoual.asso-adna.fr/',embed:true},
- {id:'frdmr',cat:'dmr',name:'France DMR · TG 900',meta:'Numérique • visiteurs en écoute',description:'Le réseau publie ses accès OpenWebRX et Mumble. Le TG est un salon numérique, pas une fréquence.',url:'https://www.france-dmr.fr/',embed:false},
- {id:'dmr75',cat:'dmr',name:'DMR75',meta:'446 MHz • réseau communautaire',description:'Tableau, salons et conditions d’accès. Une configuration ou un identifiant peut être nécessaire.',url:'https://dmr75.fr/',embed:false},
- {id:'dmr446',cat:'dmr',name:'Bordeaux · TG 446',meta:'DMR • tableau du réseau',description:'Consultez les transmissions du réseau numérique et ses instructions de connexion depuis le portail.',url:'https://dmr.websdrbordeaux.fr/',embed:false},
- {id:'montreal',cat:'air',name:'Montréal · LiveATC',meta:'Aviation • français / anglais',description:'Accès aux flux publiés par LiveATC pour Montréal. La disponibilité et la langue varient ; audio non vérifié.',url:'https://www.liveatc.net/search/?icao=CYUL',embed:false},
- {id:'montreal-web',cat:'air',name:'Montréal · piste en direct',meta:'Aviation • webcam et audio annoncé',description:'Accès au site référant une diffusion de la piste associée à LiveATC. Publication et audio selon la source.',url:'https://webcamlivestream.com/canada/quebec/montreal-airport-yul-canada/',embed:false},
- {id:'aigoual-air',cat:'air',name:'Mont Aigoual · aviation',meta:'118–137 MHz • AM',description:'Sélectionner le profil Aviation sur le récepteur. Uniquement les informations et flux dont l’écoute est autorisée.',url:'https://sdraigoual.asso-adna.fr/',embed:false},
- {id:'aigoual-mer',cat:'marine',name:'Mont Aigoual · marine',meta:'156–162 MHz • NFM',description:'Profil Marine du récepteur. Aucun flux de conversations maritimes francophones autorisé n’a encore été validé.',url:'https://sdraigoual.asso-adna.fr/',embed:false},
- {id:'naya',cat:'marine',name:'Monaco Radio · informations',meta:'VHF • bulletins météo (pas de QSO)',description:'Fréquences des informations maritimes diffusées au public. Option de découverte, pas une conversation.',url:'https://www.naya.mc/fr/detail-monaco-radio/monaco-radio/369-frequences-radio.cfm',embed:false},
- {id:'open104',cat:'web',name:'Open104',meta:'Salon francophone ouvert • SvxLink',description:'Salon vocal de la communauté RadioPMR. La page décrit la connexion, pas un lecteur audio autonome.',url:'https://studio104.radiopmr.fr/open',embed:false},
- {id:'mumble104',cat:'web',name:'Studio 104 · Mumble',meta:'Salon vocal • client Mumble',description:'Suivez le guide du réseau pour vous connecter depuis l’iPhone avec un pseudo.',url:'https://studio104.radiopmr.fr/mumble',embed:false},
- {id:'zello',cat:'web',name:'Belgique Écoute · Zello',meta:'Discussions francophones • application gratuite',description:'Canal social pour adultes. Zello est nécessaire ; respectez la présentation et la modération du salon.',url:'https://my.zello.com/belgiqueecoute',embed:false},
- {id:'zello-fr',cat:'web',name:'France Écoute · Zello',meta:'Radiocommunications • accès modéré',description:'Canal de discussion ; présentation et accord du modérateur requis. Aucun enregistrement ou transfert audio.',url:'https://belgiqueecoute.be/france-ecoute/',embed:false}
+ {id:'ara',cat:'web',name:'ARA · F1SYH Miribel',meta:'Radioamateur · 433,525 MHz · audio direct',description:'Flux MP3 de réception radio publié par F1SYH. Écoute avec le moteur audio de Superstar, sans page web.',audio:'https://ara.pulsraider.com/svx-audio/live.mp3',url:'https://www.f1syh.ampr.org/ara.php'},
+ {id:'studio104',cat:'pmr',name:'Studio 104',meta:'PMR • réseau francophone',description:'Tableau du réseau vocal. Consultez les connexions et le lecteur proposé par le réseau.',url:'https://studio104.radiopmr.fr/'},
+ {id:'bordeaux',cat:'pmr',name:'PMR446 Bordeaux',meta:'PMR • SvxLink / Mumble',description:'Réseau vocal ouvert ; activité sur le tableau. Pour écouter ou participer, suivez les accès Mumble du fournisseur.',url:'https://pmr.websdrbordeaux.fr/'},
+ {id:'alsace68',cat:'pmr',name:'Alsace 68 PMR',meta:'446.19375 MHz • canal 16',description:'Passerelle PMR reliée au Studio 104. Fiche du réseau et accès public ; réception radio selon le récepteur.',url:'https://cluster446.fr/repeteurs-details-200.html'},
+ {id:'aigoual-pmr',cat:'pmr',name:'Mont Aigoual · SDR',meta:'446.00625–446.19375 MHz • NFM',description:'PMR446 · profil public OpenWebRX. Écoutez uniquement les échanges ouverts au public.',url:'https://sdraigoual.asso-adna.fr/'},
+ {id:'frdmr',cat:'dmr',name:'France DMR · TG 900',meta:'Numérique • visiteurs en écoute',description:'Le réseau publie ses accès OpenWebRX et Mumble. Le TG est un salon numérique, pas une fréquence.',url:'https://www.france-dmr.fr/'},
+ {id:'dmr75',cat:'dmr',name:'DMR75',meta:'446 MHz • réseau communautaire',description:'Tableau, salons et conditions d’accès. Une configuration ou un identifiant peut être nécessaire.',url:'https://dmr75.fr/'},
+ {id:'dmr446',cat:'dmr',name:'Bordeaux · TG 446',meta:'DMR • tableau du réseau',description:'Consultez les transmissions du réseau numérique et ses instructions de connexion depuis le portail.',url:'https://dmr.websdrbordeaux.fr/'},
+ {id:'montreal',cat:'air',name:'Montréal · LiveATC',meta:'Aviation • français / anglais',description:'Accès aux flux publiés par LiveATC pour Montréal. La disponibilité et la langue varient ; audio non vérifié.',url:'https://www.liveatc.net/search/?icao=CYUL'},
+ {id:'montreal-web',cat:'air',name:'Montréal · piste en direct',meta:'Aviation • webcam et audio annoncé',description:'Accès au site référant une diffusion de la piste associée à LiveATC. Publication et audio selon la source.',url:'https://webcamlivestream.com/canada/quebec/montreal-airport-yul-canada/'},
+ {id:'aigoual-air',cat:'air',name:'Mont Aigoual · aviation',meta:'118–137 MHz • AM',description:'Profil Aviation sans accès audio validé. Uniquement les informations et flux dont l’écoute est autorisée.',url:'https://sdraigoual.asso-adna.fr/'},
+ {id:'aigoual-mer',cat:'marine',name:'Mont Aigoual · marine',meta:'156–162 MHz • NFM',description:'Profil Marine du récepteur. Aucun flux de conversations maritimes francophones autorisé n’a encore été validé.',url:'https://sdraigoual.asso-adna.fr/'},
+ {id:'naya',cat:'marine',name:'Monaco Radio · informations',meta:'VHF • bulletins météo (pas de QSO)',description:'Fréquences des informations maritimes diffusées au public. Option de découverte, pas une conversation.',url:'https://www.naya.mc/fr/detail-monaco-radio/monaco-radio/369-frequences-radio.cfm'},
+ {id:'open104',cat:'web',name:'Open104',meta:'Salon francophone ouvert • SvxLink',description:'Salon vocal de la communauté RadioPMR. La page décrit la connexion, pas un lecteur audio autonome.',url:'https://studio104.radiopmr.fr/open'},
+ {id:'mumble104',cat:'web',name:'Studio 104 · Mumble',meta:'Salon vocal • client Mumble',description:'Suivez le guide du réseau pour vous connecter depuis l’iPhone avec un pseudo.',url:'https://studio104.radiopmr.fr/mumble'},
+ {id:'zello',cat:'web',name:'Belgique Écoute · Zello',meta:'Discussions francophones • application gratuite',description:'Canal social pour adultes. Zello est nécessaire ; respectez la présentation et la modération du salon.',url:'https://my.zello.com/belgiqueecoute'},
+ {id:'zello-fr',cat:'web',name:'France Écoute · Zello',meta:'Radiocommunications • accès modéré',description:'Canal de discussion ; présentation et accord du modérateur requis. Aucun enregistrement ou transfert audio.',url:'https://belgiqueecoute.be/france-ecoute/'}
 ]);
 (function initNetworks(){
  const byId=id=>document.getElementById(id);
  const cats=[...document.querySelectorAll('[data-network-cat]')];
  const source=byId('networkSource');
  const key='superstar-network-v1';
- const listener=window.SuperstarPublicListener.mount({page:'networks',play:'networkEmbed',stop:'networkStop',status:'networkHint',view:'networkView',title:'networkViewTitle',frame:'networkFrame',close:'networkClose'});
+ const listener=window.SuperstarPublicListener.mount({page:'networks',play:'networkEmbed',stop:'networkStop',status:'networkHint'});
  const fallback='studio104';
  let saved;
  try{saved=localStorage.getItem(key)}catch(_){}

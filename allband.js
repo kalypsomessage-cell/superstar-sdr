@@ -4,17 +4,17 @@
 // Aucun flux externe n'est capté, analysé ou enregistré par ce module.
 const ALLBAND_RECEIVERS=Object.freeze([
  {id:'ara',name:'ARA · F1SYH Miribel',type:'Audio direct',bands:['uhf'],meta:'433,525 MHz · réseau radioamateur',desc:'Flux MP3 public du point d’accès F1SYH, publié pour l’écoute. Aucun navigateur externe.',audio:'https://ara.pulsraider.com/svx-audio/live.mp3',source:'https://www.f1syh.ampr.org/ara.php'},
- {id:'aigoual',name:'Mont Aigoual · France',type:'OpenWebRX',bands:['vhf','uhf'],meta:'144 / 432 MHz · 2 m et 70 cm',desc:'Récepteur radioamateur du Mont Aigoual. Sélectionnez un profil amateur dans le lecteur.',url:'https://sdraigoual.asso-adna.fr/',embed:true,source:'https://www.f5nih.fr/ecouter-les-radioamateurs/'},
- {id:'matras',name:'Côtes de Matras · Allier',type:'OpenWebRX',bands:['vhf','uhf'],meta:'50 / 144 / 432 MHz · 6 m, 2 m, 70 cm',desc:'Récepteur des Côtes de Matras, à Noyant-d’Allier. Choisissez une bande amateur.',url:'https://cmwebsdr.com/',embed:true,source:'https://www.f5nih.fr/ecouter-les-radioamateurs/'},
+ {id:'aigoual',name:'Mont Aigoual · France',type:'OpenWebRX',bands:['vhf','uhf'],meta:'144 / 432 MHz · 2 m et 70 cm',desc:'Récepteur radioamateur du Mont Aigoual. Accord direct en MHz · 144–146 ou 430–440.',url:'https://sdraigoual.asso-adna.fr/',source:'https://www.f5nih.fr/ecouter-les-radioamateurs/'},
+ {id:'matras',name:'Côtes de Matras · Allier',type:'OpenWebRX',bands:['vhf','uhf'],meta:'50 / 144 / 432 MHz · 6 m, 2 m, 70 cm',desc:'Récepteur des Côtes de Matras, à Noyant-d’Allier. Choisissez une bande amateur.',url:'https://cmwebsdr.com/',source:'https://www.f5nih.fr/ecouter-les-radioamateurs/'},
  {id:'f8kcf',name:'F8KCF · Haute-Savoie',type:'WebSDR',bands:['vhf','uhf'],meta:'144 / 438 MHz · 2 m et 70 cm',desc:'Récepteur VHF/UHF de la MJC d’Annemasse. HTTP uniquement : intégration indisponible.',url:'http://sdr.f8kcf.net:8901/',source:'https://f8kcf.net/accueil/'},
  {id:'f5nkp',name:'F5NKP · région parisienne',type:'KiwiSDR',bands:['hf'],meta:'0–30 MHz · HF',desc:'Récepteur KiwiSDR public répertorié. Flux direct sécurisé non validé.',url:'http://f5nkp.freeboxos.fr:8073/',source:'https://www.receiverbook.de/?band=fr-mf&page=1'},
- {id:'qo100',name:'QO-100 · BATC / AMSAT-UK',type:'WebSDR',bands:['sat'],meta:'Satellite radioamateur · QO-100',desc:'Lecteur public du transpondeur amateur à bande étroite. Activité et langue non garanties.',url:'https://eshail.batc.org.uk/nb/',embed:true,source:'https://web.r-e-f.org/ecoutez-nous/'}
+ {id:'qo100',name:'QO-100 · BATC / AMSAT-UK',type:'WebSDR',bands:['sat'],meta:'Satellite radioamateur · QO-100',desc:'Lecteur public du transpondeur amateur à bande étroite. Activité et langue non garanties.',url:'https://eshail.batc.org.uk/nb/',source:'https://web.r-e-f.org/ecoutez-nous/'}
 ]);
 (function initAllBand(){
  const el=id=>document.getElementById(id);
  if(!el('abBand'))return;
  const key='superstar-allband-v1';
- const listener=window.SuperstarPublicListener.mount({page:'allband',play:'abEmbed',stop:'abStop',status:'abStatus',view:'abView',title:'abViewTitle',frame:'abFrame',close:'abClose'});
+ const listener=window.SuperstarPublicListener.mount({page:'allband',play:'abEmbed',stop:'abStop',status:'abStatus'});
  const band=el('abBand'),search=el('abSearch'),favOnly=el('abFavoritesOnly'),pick=el('abReceiver');
  const read=()=>{try{return JSON.parse(localStorage.getItem(key)||'{}')||{}}catch(_){return {}}};
  const saved=read();

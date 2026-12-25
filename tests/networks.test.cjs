@@ -26,7 +26,7 @@ function app(saved, active=false){
 }
 test('nouvel onglet et cache versionnés sans modifier les quatre onglets existants',()=>{
  for(const page of ['hf','cb','networks','allband','tune','settings'])assert.match(html,new RegExp('data-page="'+page+'"'));
- assert.match(html,/networks.js\?v=321/);assert.match(sw,/networks.js/);assert.match(sw,/v321/);
+ assert.match(html,/networks.js\?v=330/);assert.match(sw,/networks.js/);assert.match(sw,/v330/);
 });
 test('les cinq familles ont des sources HTTPS et pas de CB ni de radiodiffuseurs publics',()=>{
  const a=app();const sources=a.run('NETWORKS');
@@ -47,16 +47,13 @@ test('aucune ouverture Safari, sources non intégrées désactivées',()=>{
  assert.equal(a.el('networkOpen'),undefined);assert.equal(a.el('networkExternal'),undefined);
  assert.deepEqual(a.counts(),{stops:0,disconnects:0});
 });
-test('lecteur intégré facultatif et fermeture arrête le cadre sans toucher à HF',()=>{
+test('Bordeaux sans flux direct reste désactivé',()=>{
  const a=app(null);a.el('networkNext').click();
- a.el('networkEmbed').click();assert.equal(a.el('networkView').hidden,false);
- assert.equal(a.el('networkFrame').src,'https://pmr.websdrbordeaux.fr/');
- assert.deepEqual(a.counts(),{stops:0,disconnects:0});
- a.el('networkClose').click();assert.equal(a.el('networkView').hidden,true);assert.equal(a.el('networkFrame').src,'about:blank');
- a.el('networkEmbed').click();a.win.events.pagehide();assert.equal(a.el('networkFrame').src,'about:blank');
+ assert.equal(a.el('networkEmbed').disabled,true);
+ assert.equal(a.el('networkFrame'),undefined);
 });
 test('réception HF active : ouverture du lecteur refusée sans perdre le scan',()=>{
- const a=app(null,true);a.el('networkEmbed').click();assert.equal(a.el('networkView').hidden,true);
+ const a=app('aigoual-pmr',true);a.el('networkEmbed').click();
  assert.match(a.el('networkHint').textContent,/Arrêtez/);assert.deepEqual(a.counts(),{stops:0,disconnects:0});
 });
 test('pas de fausse écoute marine ou fausse détection francophone',()=>{

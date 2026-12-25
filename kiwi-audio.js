@@ -7,7 +7,7 @@
 const INDEX_TABLE=[-1,-1,-1,-1,2,4,6,8];
 const STEP_TABLE=[7,8,9,10,11,12,13,14,16,17,19,21,23,25,28,31,34,37,41,45,50,55,60,66,73,80,88,97,107,118,130,143,157,173,190,209,230,253,279,307,337,371,408,449,494,544,598,658,724,796,876,963,1060,1166,1282,1411,1552,1707,1878,2066,2272,2499,2749,3024,3327,3660,4026,4428,4871,5358,5894,6484,7132,7845,8630,9493,10442,11487,12635,13899,15289,16818,18500,20350,22385,24623,27086,29794,32767];
 const acceptedModes=new Set(['am','lsb','usb','nbfm']);
-// Squelch à hystérésis temporelle : ouverture immédiate, fermeture seulement
+// Squelch à hystérésis temporelle : confirmation des pics courts, fermeture seulement
 // après une baisse durable. L'audio HF/SSB fluctue naturellement entre syllabes.
 const SQUELCH_HYST_DB=4, SQUELCH_HANG_MS=2000, SQUELCH_NEAR_HANG_MS=3000;
 function clamp(v,min,max){return Math.max(min,Math.min(max,v))}
@@ -25,15 +25,18 @@ class KiwiAudio{
   const n=Number(v);if(!Number.isFinite(n))return;
   const threshold=clamp(n,-125,-65);
   if(threshold!==this.squelch){
-   this.squelch=threshold;
+   this.squelch=threshold;this.attackMs=0;
    // Ne pas claquer la porte pendant un réglage sur une voix déjà audible.
    this.squelchLowMs=0;this.squelchWeakMs=0;
   }
  }
- resetSquelch(){this.squelchOpen=false;this.squelchLowMs=0;this.squelchWeakMs=0}
+ resetSquelch(){this.attackMs=0;this.squelchOpen=false;this.squelchLowMs=0;this.squelchWeakMs=0}
  squelchAllows(db,durationMs){
   if(this.squelch<=-125){this.squelchOpen=true;this.squelchLowMs=this.squelchWeakMs=0;return true}
   if(!Number.isFinite(db)){this.resetSquelch();return false}
+  // Exiger 80 ms pour un signal marginal, sans ralentir une voix franche.
+  this.attackMs=db>=this.squelch?this.attackMs+Math.max(0,durationMs):0;
+  if(!this.squelchOpen&&db<this.squelch+4&&this.attackMs<80)return false;
   if(db>=this.squelch){this.squelchOpen=true;this.squelchLowMs=this.squelchWeakMs=0;return true}
   if(!this.squelchOpen)return false;
   const ms=Number.isFinite(durationMs)?Math.max(0,durationMs):0;

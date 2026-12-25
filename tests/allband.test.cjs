@@ -31,7 +31,7 @@ function harness(stored={},connected=false){
 test('nouveau panneau autonome, cache versionné, pages précédentes conservées',()=>{
  for(const page of ['hf','cb','networks','allband','tune','settings'])assert.match(html,new RegExp('data-page="'+page+'"'));
  assert.match(app,/allband:document.getElementById\('page-allband'\)/);
- assert.match(html,/allband.js\?v=321/);assert.match(sw,/allband.js/);assert.match(sw,/v321/);
+ assert.match(html,/allband.js\?v=330/);assert.match(sw,/allband.js/);assert.match(sw,/v330/);
 });
 test('catalogue documenté, avec HF, VHF, UHF et satellite',()=>{
  const h=harness(),receivers=h.run('ALLBAND_RECEIVERS');
@@ -44,7 +44,7 @@ test('filtre de bande et recherche insensible aux accents',()=>{
  const h=harness();
  h.el('abBand').value='uhf';h.el('abBand').trigger('change');assert.ok(h.el('abReceiver').children.length>=2);
  h.el('abSearch').value='cotes de matras';h.el('abSearch').trigger('input');
- assert.equal(h.el('abName').textContent,'Côtes de Matras · Allier');assert.equal(h.el('abEmbed').disabled,false);
+ assert.equal(h.el('abName').textContent,'Côtes de Matras · Allier');assert.equal(h.el('abEmbed').disabled,true);
  assert.equal(h.el('abNext').disabled,true);
 });
 test('aucun résultat : ouverture et favori désactivés',()=>{
@@ -61,11 +61,11 @@ test('favoris locaux indépendants, choix et reprise après réouverture',()=>{
  assert.equal(h.el('abOpen'),undefined);assert.equal(h.touched(),0);
 });
 
-test('lecteur HTTPS séparé, ouverture et fermeture explicites uniquement',()=>{
- const h=harness();h.el('abNext').trigger('click');h.el('abEmbed').trigger('click');assert.equal(h.el('abView').hidden,false);assert.equal(h.el('abFrame').src,'https://sdraigoual.asso-adna.fr/');
- h.el('abClose').trigger('click');assert.equal(h.el('abView').hidden,true);assert.equal(h.el('abFrame').src,'about:blank');assert.equal(h.touched(),0);
+test('Aigoual propose un accord sans cadre',()=>{
+ const h=harness();h.el('abNext').trigger('click');
+ assert.equal(h.el('abTune').hidden,false);assert.equal(h.el('abFrame'),undefined);
  h.el('abBand').value='hf';h.el('abBand').trigger('change');assert.equal(h.el('abEmbed').disabled,true);
 });
 test('écoute HF/CB active : pas de deuxième lecteur intégré ni perte de fréquence',()=>{
- const h=harness({},true);h.el('abEmbed').trigger('click');assert.equal(h.el('abFrame').src,'about:blank');assert.equal(h.touched(),0);assert.match(h.el('abStatus').textContent,/Arrêtez/);
+ const h=harness({},true);h.el('abEmbed').trigger('click');assert.equal(h.el('abFrame'),undefined);assert.equal(h.touched(),0);assert.match(h.el('abStatus').textContent,/Arrêtez/);
 });

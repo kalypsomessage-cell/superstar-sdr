@@ -217,13 +217,9 @@ function renderMemories(){const parent=$('memoryList');parent.replaceChildren();
 // Le tiroir des favoris reste sur HF : ouverture = fréquence stable pour mémoriser.
 $('memoryDrawer').addEventListener('toggle',()=>{if($('memoryDrawer').open&&scan&&scan.name!=='cb')pauseScan('Mémoires · balayage en pause')});
 $('save').onclick=()=>{const parsed=SuperstarKiwi.parseServer($('server').value);if(!parsed){status('Adresse du KiwiSDR invalide');return}const m={hz:settings.hz,mode:settings.mode,server:parsed.origin+'/'};if(settings.memories.some(x=>x.hz===m.hz&&x.mode===m.mode&&x.server===m.server)){status('Cette fréquence est déjà en mémoire');return}settings.memories.unshift(m);settings.memories=settings.memories.slice(0,120);persist();renderMemories();status('Fréquence mémorisée')};
-function externalLink(){const u=SuperstarKiwi.parseServer($('server').value);if(!u){status('Adresse KiwiSDR invalide');return null}u.searchParams.set('f',(settings.hz/1000).toFixed(2).replace(/0+$/,'').replace(/\.$/,'')+(settings.mode==='nfm'?'nbfm':settings.mode));return u.href}
-$('external').onclick=()=>{const url=externalLink();if(url)window.open(url,'_blank','noopener,noreferrer')};
-$('embed').onclick=()=>{const url=externalLink();if(!url)return;const u=new URL(url);if(u.protocol==='http:')u.protocol='https:';const frame=$('kiwiFrame');$('embedView').hidden=false;frame.src=u.href;status('Essai d’affichage intégré en HTTPS (peut être refusé par le serveur)')};
-$('closeEmbed').onclick=()=>{$('kiwiFrame').src='about:blank';$('embedView').hidden=true};
 window.addEventListener('pagehide',()=>radio.disconnect(false));
 syncDisplay();renderMemories();connection('HORS LIGNE · appuyez sur ÉCOUTER ICI');
-if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('./sw.js?v=321', {updateViaCache:'none'}).catch(()=>{});
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('./sw.js?v=330', {updateViaCache:'none'}).catch(()=>{});
 
 // V2.7 : sélecteur CB. Les 40 canaux normalisés incluent les sauts de fréquence historiques.
 const CB_FREQ_KHZ=[26965,26975,26985,27005,27015,27025,27035,27055,27065,27075,27085,27105,27115,27125,27135,27155,27165,27175,27185,27205,27215,27225,27255,27235,27245,27265,27275,27285,27295,27305,27315,27325,27335,27345,27355,27365,27375,27385,27395,27405];
@@ -357,7 +353,7 @@ window.addEventListener('pageshow',()=>{superstarResetScroll();requestAnimationF
 
 
 
-// V3.1.9 : agent de détection locale, facultatif. Pas d'accès aux flux des iframes.
+// V3.1.9 : agent de détection locale, facultatif.
 function resetLanguageCapture(){languageScanEpoch++;languageAgent?.reset()}
 function languageTag(hz,mode){return languageScanEpoch+':'+hz+':'+mode}
 function onLanguageAudio(frame){

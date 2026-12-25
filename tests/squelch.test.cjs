@@ -116,3 +116,9 @@ test('réglage du curseur par pas de 1 dB, sans changement de plage',()=>{
  const r=receiver();r.radio.setSquelch(-104);assert.equal(r.frame(-105),false);
  r.radio.setSquelch(-105);assert.equal(r.frame(-105),true);
 });
+test('pics marginaux isolés filtrés, signal soutenu ou fort accepté',()=>{
+ const r=receiver();
+ for(let i=0;i<5;i++){assert.equal(r.frame(-104,40),false);assert.equal(r.frame(-110,40),false)}
+ assert.equal(r.frame(-104,40),false);assert.equal(r.frame(-104,40),true);
+ r.radio.resetSquelch();assert.equal(r.frame(-98,40),true);
+});
