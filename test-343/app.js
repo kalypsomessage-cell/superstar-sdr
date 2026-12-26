@@ -136,38 +136,42 @@ function onMeter({smeter,level,frames,rate}){
  const now=Date.now(),s=scan;
  s.lastFrames=frames;
  if(!Number.isFinite(smeter))return;
+ handleScanMeter(s,smeter,now);
+}
+// Après l'accord, ignorer les trames encore en transit. Le niveau bas des
+// mesures suivantes sert de référence même avec le squelch ouvert.
+function scanActivity(s,db,now){
+ if(now-s.startAt<300)return false;
+ s.noiseSamples.push(db);
+ if(s.noiseSamples.length<6)return false;
+ const sorted=s.noiseSamples.slice().sort((a,b)=>a-b);
+ s.noise=sorted[Math.floor(sorted.length*0.2)];
+ const threshold=Math.max(settings.squelch,s.noise+6);
+ if(db<threshold){
+  s.hitSince=0;s.hits=0;
+  return false;
+ }
+ if(!s.hitSince||now-s.lastHit>180){s.hitSince=now;s.hits=0}
+ s.lastHit=now;
+ s.hits++;
+ return s.hits>=5&&now-s.hitSince>=260;
+}
+function handleScanMeter(s,smeter,now){
  if(s.state==='running'){
-   // Un signal fort est reconnu même s'il était déjà présent au début de la mesure.
-   // Un signal plus faible doit dépasser le plancher de bruit mesuré.
-   if(now-s.startAt<420){s.noiseSamples.push(smeter);return}
-   if(!s.calibrated){
-     const samples=s.noiseSamples.filter(Number.isFinite).sort((a,b)=>a-b);
-     s.noise=samples.length?samples[Math.floor(samples.length/2)]:-120;
-     s.calibrated=true;
-     s.threshold=Math.max(-108,s.noise+6);
-   }
-   const strong=smeter>=-97;
-   const aboveNoise=smeter>=s.threshold;
-   const active=strong||aboveNoise;
-   if(active){
-     if(!s.hitSince)s.hitSince=now;
-     if(now-s.hitSince>=(300)){
-       s.state='listening';clearTimeout(s.timer);
-       s.lastActivity=now;s.listenStart=now;
-       $('resumeScan').disabled=false;$('pauseScan').disabled=true;
-       status(`Activité radio sur ${format(settings.hz)} MHz · écoute en cours`);
-       $('scanInfo').textContent=`Signal ${Math.round(smeter)} dBm · reprise après 5 s sans activité (maximum 90 s)`;
-       updateScanPanel('ÉCOUTE · SIGNAL');
-     }
-   }else{s.hitSince=0}
+  if(!scanActivity(s,smeter,now))return;
+  s.state='listening';clearTimeout(s.timer);s.timer=null;
+  s.lastActivity=now;s.listenStart=now;
+  $('resumeScan').disabled=false;$('pauseScan').disabled=true;
+  status('Activité radio sur '+format(settings.hz)+' MHz · écoute en cours');
+  $('scanInfo').textContent='Signal '+Math.round(smeter)+' dBm · reprise après 5 s sans activité (maximum 90 s)';
+  updateScanPanel('ÉCOUTE · SIGNAL');
  }else if(s.state==='listening'){
-   if(smeter>=Math.max(-110,s.threshold-3)||smeter>=-100)s.lastActivity=now;
-   if(now-s.lastActivity>=5000||now-s.listenStart>=90000){
-     s.state='running';$('pauseScan').disabled=false;$('resumeScan').disabled=true;
-     status('Fin d’activité · reprise du balayage');scanStep();
-   }
+  // Hystérésis sur le bruit, jamais sous le seuil choisi par l'utilisateur.
+  if(smeter>=Math.max(settings.squelch,s.noise+4))s.lastActivity=now;
+  if(now-s.lastActivity>=5000||now-s.listenStart>=90000)resumeScan();
  }
 }
+
 for(const b of BANDS){const button=document.createElement('button');button.textContent=b.label;button.dataset.band=b.id;button.onclick=()=>{changeMode(b.mode);tune(b.hz,b.id)};$('bands').append(button)}
 $('mode').onchange=()=>changeMode($('mode').value);
 const manualSteps=[10,...SCAN_STEPS];
@@ -203,7 +207,7 @@ $('volume').oninput=()=>{settings.volume=Number($('volume').value);radio.setVolu
 if(!Number.isFinite(settings.squelch)||settings.squelch<-125||settings.squelch>-65)settings.squelch=-105;
 const showSquelch=()=>{$('squelchValue').textContent=settings.squelch===-125?'OUVERT':settings.squelch+' dBm'};
 $('squelch').value=settings.squelch;showSquelch();
-$('squelch').oninput=()=>{settings.squelch=Number($('squelch').value);radio.setSquelch(settings.squelch);showSquelch();persist()};
+$('squelch').oninput=()=>{settings.squelch=Number($('squelch').value);radio.setSquelch(settings.squelch);if(scan){scan.hitSince=0;scan.hits=0}showSquelch();persist()};
 radio.setVolume(settings.volume/100);radio.setSquelch(settings.squelch);
 $('relay').value=settings.relay||'';
 radio.setRelay(settings.relay||'');
@@ -309,7 +313,7 @@ stepSelect.onchange=()=>{
 showStep();
 function scanDuration(name){return Math.round(2400/(settings.scanSpeed==='fast'?1.5:1));}
 function makeHfScan(name,list,index=0,state='running',source='scan'){
- return {name,list,index,timer:null,state,source,threshold:-108,lastFrames:radio.audioFrames,startAt:Date.now(),hits:0,lastActivity:0,listenStart:0,noiseSamples:[],calibrated:false,hitSince:0};
+ return {name,list,index,timer:null,state,source,lastFrames:radio.audioFrames,startAt:Date.now(),hits:0,lastActivity:0,listenStart:0,noiseSamples:[],lastHit:0,hitSince:0};
 }
 function startScan(name){if(!scanReady()){status('SCAN INDISPONIBLE : attendre de vraies trames audio KiwiSDR');return}
  // Le même profil reprend un scan en pause, un autre profil démarre un nouveau scan.
@@ -318,7 +322,7 @@ function startScan(name){if(!scanReady()){status('SCAN INDISPONIBLE : attendre d
  scan=makeHfScan(name,list);$('stopScan').disabled=false;$('pauseScan').disabled=false;$('resumeScan').disabled=true;scanStep()}
 function scanStep(){if(!scan||scan.state!=='running')return;const s=scan;const next=s.list[s.index%s.list.length];s.index=s.index%s.list.length+1;
  if(!radio.tune(next.hz,next.mode)){scanStop('Scan stoppé : accord refusé');return}
- settings.hz=next.hz;settings.mode=next.mode;settings.band=BANDS.find(b=>next.hz>=b.start&&next.hz<=b.end)?.id||null;syncDisplay();s.hits=0;s.threshold=0;s.noiseSamples=[];s.calibrated=false;s.hitSince=0;s.startAt=Date.now();s.lastFrames=radio.audioFrames;status(`SCAN ${s.name.toUpperCase()} · ${format(next.hz)} MHz ${next.mode.toUpperCase()}`);$('scanInfo').textContent=`Recherche d’activité : ${next.name} · ${s.index}/${s.list.length} positions`;updateScanPanel('BALAYAGE');s.timer=setTimeout(scanStep,scanDuration(s.name))}
+ settings.hz=next.hz;settings.mode=next.mode;settings.band=BANDS.find(b=>next.hz>=b.start&&next.hz<=b.end)?.id||null;syncDisplay();s.hits=0;s.lastHit=0;s.noiseSamples=[];s.hitSince=0;s.startAt=Date.now();s.lastFrames=radio.audioFrames;status(`SCAN ${s.name.toUpperCase()} · ${format(next.hz)} MHz ${next.mode.toUpperCase()}`);$('scanInfo').textContent=`Recherche d’activité : ${next.name} · ${s.index}/${s.list.length} positions`;updateScanPanel('BALAYAGE');s.timer=setTimeout(scanStep,scanDuration(s.name))}
 $('scanFR').onclick=()=>startScan('fr');$('scanQSO').onclick=()=>startScan('qso');$('scanBand').onclick=()=>startScan('band');
 $('pauseScan').onclick=()=>pauseScan();
 $('resumeScan').onclick=resumeScan;
