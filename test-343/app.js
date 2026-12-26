@@ -170,7 +170,30 @@ function onMeter({smeter,level,frames,rate}){
 }
 for(const b of BANDS){const button=document.createElement('button');button.textContent=b.label;button.dataset.band=b.id;button.onclick=()=>{changeMode(b.mode);tune(b.hz,b.id)};$('bands').append(button)}
 $('mode').onchange=()=>changeMode($('mode').value);
-for(const button of document.querySelectorAll('.fine [data-step]'))button.onclick=()=>tune(settings.hz+Number(button.dataset.step),settings.band,true);
+const manualSteps=[10,...SCAN_STEPS];
+const manualStep=$('manualStepHz');
+function stepText(hz){
+ return hz<1000?hz+' Hz':String(hz/1000).replace('.',',')+' kHz';
+}
+for(const hz of manualSteps){
+ const option=document.createElement('option');
+ option.value=String(hz);option.textContent=stepText(hz);manualStep.append(option);
+}
+if(!manualSteps.includes(settings.manualStepHz))settings.manualStepHz=1000;
+manualStep.value=String(settings.manualStepHz);
+manualStep.onchange=()=>{
+ const hz=Number(manualStep.value);
+ if(!manualSteps.includes(hz))return;
+ settings.manualStepHz=hz;
+ persist();
+};
+function stepManual(direction){
+ const hz=settings.hz+direction*settings.manualStepHz;
+ const band=BANDS.find(b=>hz>=b.start&&hz<=b.end);
+ tune(hz,band?.id||settings.band,true);
+}
+$('manualDown').onclick=()=>stepManual(-1);
+$('manualUp').onclick=()=>stepManual(1);
 for(const button of document.querySelectorAll('.tuning [data-step]'))button.onclick=()=>tune(settings.hz+Number(button.dataset.step));
 $('manualFrequency').addEventListener('focus',()=>{manualEditing=true});
 $('manualFrequency').addEventListener('blur',()=>{manualEditing=false});
@@ -267,7 +290,7 @@ function nextIndex(list,bandLabel,hz){
 const stepSelect=$('scanStepHz');
 function showStep(){
  stepSelect.value=String(settings.scanStepHz);
- $('stepLabel').textContent='PAS '+(settings.scanStepHz<1000?settings.scanStepHz+' Hz':String(settings.scanStepHz/1000).replace('.',',')+' kHz');
+ $('stepLabel').textContent='PAS '+stepText(settings.scanStepHz);
 }
 stepSelect.onchange=()=>{
  const step=Number(stepSelect.value);
