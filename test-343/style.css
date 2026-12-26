@@ -106,3 +106,9 @@ html,body{scroll-behavior:auto!important;overflow-anchor:none;}
 #page-hf .scanBadge{min-width:67px;max-width:90px;text-align:center;line-height:1.2}
 #page-hf .scanBadge h2{color:#abc0ce;font-size:10px;letter-spacing:.06em}
 #page-hf .scanBadge span{font-size:11px}
+#page-hf .scanBadge{position:relative;display:grid;align-content:center;gap:2px;flex:0 0 94px;max-width:94px;min-height:44px;background:linear-gradient(#1b384a,#0d2130);border:1px solid #53bbeb;border-radius:9px}
+#stepLabel{color:#eafaff;font-size:11px}
+#stepLabel::after{content:" ▾";color:#6ad7ff}
+#page-hf .scanBadge span{font-size:10px}
+#page-hf #scanStepHz{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:pointer}
+.scanBadge:focus-within{outline:2px solid #fff}

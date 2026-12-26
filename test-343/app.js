@@ -58,6 +58,8 @@ if(!safeHz(settings.hz))settings.hz=7150000;
 if(!['am','lsb','usb','nbfm','nfm'].includes(settings.mode))settings.mode='lsb';
 if(!SuperstarKiwi.parseServer(settings.server))settings.server=DEFAULT;
 if(!settings.relay || !SuperstarKiwi.audioRelayUrl(settings.relay,1234))settings.relay=DEFAULT_RELAY;
+const SCAN_STEPS=[100,250,500,1000,2000,2500];
+if(!SCAN_STEPS.includes(settings.scanStepHz))settings.scanStepHz=1000;
 if(!['normal','fast'].includes(settings.scanSpeed))settings.scanSpeed='normal';
 if(!RECEIVERS.some(r=>r.id===settings.receiverId)){settings.receiverId='original';settings.server=DEFAULT;settings.relay=DEFAULT_RELAY;}
 const BACKUP_KEY=KEY+'-favoris-v1';
@@ -249,10 +251,39 @@ $('connect').onclick=async()=>{if(!saveRelay())return;const server=SuperstarKiwi
  $('connect').disabled=true;try{await radio.connect(settings.server,settings.hz,settings.mode)}catch(e){status('Erreur moteur audio : '+(e.message||String(e)));$('connect').disabled=false}};
 $('disconnect').onclick=()=>{radio.disconnect();scanStop('Arrêt manuel');};
 function range(start,end,step,mode,name){const out=[];for(let hz=start;hz<=end;hz+=step)out.push({hz,mode,name});return out}
-const SCAN_SETS={
- fr:[...range(7100000,7200000,2500,'lsb','40 m'),...range(3650000,3700000,2500,'lsb','80 m'),...range(14125000,14300000,2500,'usb','20 m')],
- qso:[...range(3650000,3700000,2500,'lsb','80 m'),...range(18120000,18165000,2500,'usb','17 m'),...range(24930000,24990000,2500,'usb','12 m')]
+const profiles={fr:['40m','80m','20m'],qso:['80m','17m','12m']};
+function scanList(name,bandId=settings.band){
+ const bands=profiles[name]||[bandId];
+ return bands.flatMap(id=>{
+  const b=BANDS.find(b=>b.id===id)||BANDS[1];
+  return range(b.start,b.end,settings.scanStepHz,b.mode,b.label);
+ });
+}
+function nextIndex(list,bandLabel,hz){
+ let index=0;
+ for(let i=0;i<list.length;i++)if(list[i].name===bandLabel&&list[i].hz<=hz)index=i+1;
+ return index%list.length;
+}
+const stepSelect=$('scanStepHz');
+function showStep(){
+ stepSelect.value=String(settings.scanStepHz);
+ $('stepLabel').textContent='PAS '+(settings.scanStepHz<1000?settings.scanStepHz+' Hz':String(settings.scanStepHz/1000).replace('.',',')+' kHz');
+}
+stepSelect.onchange=()=>{
+ const step=Number(stepSelect.value);
+ if(!SCAN_STEPS.includes(step)||step===settings.scanStepHz)return;
+ settings.scanStepHz=step;
+ if(scan){
+  // Conserver la station en cours et changer la grille au prochain accord.
+  const current=scan.list[(scan.index+scan.list.length-1)%scan.list.length];
+  const band=BANDS.find(b=>b.label===current.name);
+  scan.list=scanList(scan.name,band.id);
+  scan.index=nextIndex(scan.list,band.label,settings.hz);
+ }
+ showStep();
+ persist();
 };
+showStep();
 function scanDuration(name){return Math.round(2400/(settings.scanSpeed==='fast'?1.5:1));}
 function makeHfScan(name,list,index=0,state='running',source='scan'){
  return {name,list,index,timer:null,state,source,threshold:-108,lastFrames:radio.audioFrames,startAt:Date.now(),hits:0,lastActivity:0,listenStart:0,noiseSamples:[],calibrated:false,hitSince:0};
@@ -260,9 +291,9 @@ function makeHfScan(name,list,index=0,state='running',source='scan'){
 function startScan(name){if(!scanReady()){status('SCAN INDISPONIBLE : attendre de vraies trames audio KiwiSDR');return}
  // Le même profil reprend un scan en pause, un autre profil démarre un nouveau scan.
  if(scan&&scan.name===name&&scan.state==='paused'){resumeScan();return}
- scanStop('Nouveau balayage');let list=name==='fr'?SCAN_SETS.fr:name==='qso'?SCAN_SETS.qso:(()=>{const b=BANDS.find(b=>b.id===settings.band)||BANDS[1];return range(b.start,b.end,2500,b.mode,b.label)})();
+ scanStop('Nouveau balayage');const list=scanList(name);
  scan=makeHfScan(name,list);$('stopScan').disabled=false;$('pauseScan').disabled=false;$('resumeScan').disabled=true;scanStep()}
-function scanStep(){if(!scan||scan.state!=='running')return;const s=scan;const next=s.list[s.index%s.list.length];s.index++;
+function scanStep(){if(!scan||scan.state!=='running')return;const s=scan;const next=s.list[s.index%s.list.length];s.index=s.index%s.list.length+1;
  if(!radio.tune(next.hz,next.mode)){scanStop('Scan stoppé : accord refusé');return}
  settings.hz=next.hz;settings.mode=next.mode;settings.band=BANDS.find(b=>next.hz>=b.start&&next.hz<=b.end)?.id||null;syncDisplay();s.hits=0;s.threshold=0;s.noiseSamples=[];s.calibrated=false;s.hitSince=0;s.startAt=Date.now();s.lastFrames=radio.audioFrames;status(`SCAN ${s.name.toUpperCase()} · ${format(next.hz)} MHz ${next.mode.toUpperCase()}`);$('scanInfo').textContent=`Recherche d’activité : ${next.name} · ${s.index}/${s.list.length} positions`;updateScanPanel('BALAYAGE');s.timer=setTimeout(scanStep,scanDuration(s.name))}
 $('scanFR').onclick=()=>startScan('fr');$('scanQSO').onclick=()=>startScan('qso');$('scanBand').onclick=()=>startScan('band');
@@ -282,10 +313,9 @@ function recallMemory(mem){
  // Conserver le profil FR/QSO s'il couvre cette bande; sinon, reprendre la bande du favori.
  const keepProfile=previous&&['fr','qso'].includes(previous.name)&&previous.list.some(p=>p.name===band.label);
  const name=keepProfile?previous.name:'band';
- const list=keepProfile?previous.list:range(band.start,band.end,2500,band.mode,band.label);
- let index=0;
- for(let i=0;i<list.length;i++)if(list[i].name===band.label&&list[i].hz<=mem.hz)index=i+1;
- scan=makeHfScan(name,list,index%list.length,'paused','favorite');
+ const list=keepProfile?previous.list:scanList(name,band.id);
+ const index=nextIndex(list,band.label,mem.hz);
+ scan=makeHfScan(name,list,index,'paused','favorite');
  $('pauseScan').disabled=true;$('stopScan').disabled=false;$('resumeScan').disabled=!scanReady();
  syncDisplay();
  status('Mémoire rappelée : '+format(mem.hz)+' MHz · '+(scanReady()?'REPRENDRE disponible dans HF':'Écoutez pour activer la reprise HF'));
