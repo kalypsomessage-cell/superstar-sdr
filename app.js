@@ -219,7 +219,7 @@ $('memoryDrawer').addEventListener('toggle',()=>{if($('memoryDrawer').open&&scan
 $('save').onclick=()=>{const parsed=SuperstarKiwi.parseServer($('server').value);if(!parsed){status('Adresse du KiwiSDR invalide');return}const m={hz:settings.hz,mode:settings.mode,server:parsed.origin+'/'};if(settings.memories.some(x=>x.hz===m.hz&&x.mode===m.mode&&x.server===m.server)){status('Cette fréquence est déjà en mémoire');return}settings.memories.unshift(m);settings.memories=settings.memories.slice(0,120);persist();renderMemories();status('Fréquence mémorisée')};
 window.addEventListener('pagehide',()=>radio.disconnect(false));
 syncDisplay();renderMemories();connection('HORS LIGNE · appuyez sur ÉCOUTER ICI');
-if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('./sw.js?v=340', {updateViaCache:'none'}).catch(()=>{});
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('./sw.js?v=341', {updateViaCache:'none'}).catch(()=>{});
 
 
 // V3.0 : navigation par panneaux. Les éléments d'origine conservent leurs IDs et leurs événements.
