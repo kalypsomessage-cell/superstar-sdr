@@ -14,7 +14,7 @@ const RECEIVERS=[
  {"id": "hf-bourgogne", "label": "🇫🇷 Bourgogne", "url": "http://dijonse.fr:8073/"},
  {"id": "hf-chantilly", "label": "🇫🇷 Chantilly · Oise", "url": "http://chantilly-sdr.ddns.net:8073/"},
  {"id": "hf-hericourt", "label": "🇫🇷 Héricourt", "url": "http://ctsve.fr:8073/"},
- {"id": "hf-isere", "label": "🇫🇷 Isère · Linkz", "url": "http://linkz.ddns.net:8073/"},
+ {"id": "hf-isere", "label": "🇫🇷 Isère · Linkz 2", "url": "http://linkz.ddns.net:8074/"},
  {"id": "hf-le-havre", "label": "🇫🇷 Le Havre", "url": "http://shtsf.ddns.net:8073/"},
  {"id": "hf-lille", "label": "🇫🇷 Lille", "url": "http://sdr.mimosys.net:8074/"},
  {"id": "hf-maconnex", "label": "🇫🇷 Maconnex · Ain", "url": "http://samoro.hopto.org:32073/"},

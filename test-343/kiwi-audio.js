@@ -82,6 +82,11 @@ class KiwiAudio{
  initDSP(){if(this.started)return;this.started=true;this.send(`SET AR OK in=${Math.round(this.sampleRate)} out=${Math.round(this.context?.sampleRate||44100)}`);this.send('SET compression=0');this.send('SET agc=1 hang=0 thresh=-100 slope=6 decay=1000 manGain=50');this.tune(this.hz,this.mode);this.notify('waiting','Accord demandé · attente de trames audio SND…')}
  onMessage(data){if(typeof data==='string'){this.onText(data);return}if(!(data instanceof ArrayBuffer))return;const bytes=new Uint8Array(data);if(bytes.length<3)return;const label=String.fromCharCode(bytes[0],bytes[1],bytes[2]);if(label==='MSG'){this.onText(new TextDecoder('utf-8').decode(bytes.subarray(3)));return}if(label==='SND')this.onSound(bytes)}
  onText(text){const failure=text.match(/(?:^|\s)(too_busy|badp|down|inactivity_timeout|kick_by_admin)(?:=([^\s]*))?(?=\s|$)/i);
+  if(failure?.[1].toLowerCase()==='too_busy'){
+   this.disconnect(false);
+   this.notify('error','Aucun canal disponible pour cette application. Choisis un autre récepteur.');
+   return;
+  }
   if(failure&&failure[2]!=='0'){
    this.disconnect(false);
    this.notify('error','Récepteur occupé ou accès refusé ('+failure[1]+')');return
