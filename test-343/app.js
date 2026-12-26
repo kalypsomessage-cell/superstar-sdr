@@ -202,6 +202,12 @@ for(const button of document.querySelectorAll('.tuning [data-step]'))button.oncl
 $('manualFrequency').addEventListener('focus',()=>{manualEditing=true});
 $('manualFrequency').addEventListener('blur',()=>{manualEditing=false});
 $('apply').onclick=()=>{manualEditing=false;tune(Number($('manualFrequency').value.replace(',','.'))*1e6)};
+const filterChoice=$('audioFilter');
+filterChoice.value=radio.filter?.setMode(settings.audioFilter)||'off';
+filterChoice.onchange=()=>{
+ settings.audioFilter=radio.filter.setMode(filterChoice.value);
+ persist();
+};
 $('volume').value=settings.volume;$('volumeValue').textContent=settings.volume+' %';
 $('volume').oninput=()=>{settings.volume=Number($('volume').value);radio.setVolume(settings.volume/100);$('volumeValue').textContent=settings.volume+' %';persist()};
 if(!Number.isFinite(settings.squelch)||settings.squelch<-125||settings.squelch>-65)settings.squelch=-105;

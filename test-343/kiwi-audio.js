@@ -18,7 +18,7 @@ function audioRelayUrl(relay,ts){if(!relay)return null;let u;try{u=new URL(relay
 function connectionCandidates(server,relay,ts){const u=parseServer(server);if(!u)return [];const choices=[];if(relay){const relayUrl=audioRelayUrl(relay,ts);if(relayUrl)choices.push({name:'Relais HTTPS privé',url:relayUrl})}if(relay&&relay.includes('/rx/hf-'))return choices;if(u.port)choices.push({name:'Kiwi HTTPS 443',url:audioWsUrl(server,ts,true)});choices.push({name:'Kiwi WSS direct',url:audioWsUrl(server,ts,false)});return [...new Map(choices.map(x=>[x.url,x])).values()]}
 
 class KiwiAudio{
- constructor(callbacks={}){this.cb=callbacks;this.ws=null;this.context=null;this.volume=0.7;this.squelch=-105;this.resetSquelch();this.sampleRate=12000;this.mode='lsb';this.hz=7150000;this.audioFrames=0;this.lastRms=-100;this.smeter=null;this.decoderIndex=0;this.decoderSample=0;this.started=false;this.ready=false;this.nextTime=0;this.keepalive=null;this.timeout=null;this.lastAudio=0;this.audioStarted=false;this.generation=0;this.sequence=null;this.lastState='idle';this.relay='';this.connectAttempts=[];this.attemptIndex=0;this.connectionSession=0}
+ constructor(callbacks={}){this.filter=root.SuperstarAudioFilter?new root.SuperstarAudioFilter():null;this.cb=callbacks;this.ws=null;this.context=null;this.volume=0.7;this.squelch=-105;this.resetSquelch();this.sampleRate=12000;this.mode='lsb';this.hz=7150000;this.audioFrames=0;this.lastRms=-100;this.smeter=null;this.decoderIndex=0;this.decoderSample=0;this.started=false;this.ready=false;this.nextTime=0;this.keepalive=null;this.timeout=null;this.lastAudio=0;this.audioStarted=false;this.generation=0;this.sequence=null;this.lastState='idle';this.relay='';this.connectAttempts=[];this.attemptIndex=0;this.connectionSession=0}
  notify(s,detail=''){this.lastState=s;this.cb.state?.(s,detail)}
  setVolume(v){this.volume=clamp(Number(v),0,1)}
  setSquelch(v){
@@ -72,12 +72,12 @@ class KiwiAudio{
   this.timeout=setTimeout(()=>{if(this.generation!==id)return;if(this.audioFrames===0){this.notify('connecting',`Pas de son : ${current.name}, essai suivant…`);try{ws.close()}catch(_){}}},11000);
 }
  stopTimers(){if(this.keepalive!==null)clearInterval(this.keepalive);if(this.timeout!==null)clearTimeout(this.timeout);this.keepalive=this.timeout=null}
- disconnect(show=true){this.generation++;this.stopTimers();const ws=this.ws;this.ws=null;this.ready=false;this.started=false;this.nextTime=0;this.resetSquelch();if(ws){try{ws.onmessage=null;ws.onclose=null;ws.close()}catch(_){}}const ctx=this.context;this.context=null;if(ctx)ctx.close().catch(()=>{});if(show)this.notify('idle','Réception arrêtée')}
+ disconnect(show=true){this.filter?.reset();this.generation++;this.stopTimers();const ws=this.ws;this.ws=null;this.ready=false;this.started=false;this.nextTime=0;this.resetSquelch();if(ws){try{ws.onmessage=null;ws.onclose=null;ws.close()}catch(_){}}const ctx=this.context;this.context=null;if(ctx)ctx.close().catch(()=>{});if(show)this.notify('idle','Réception arrêtée')}
  send(s){if(this.ws?.readyState===WebSocket.OPEN){this.ws.send(s);return true}return false}
  tune(hz,mode){if(!this.send(tuneCommand(hz,mode)))return false;
   // Ne pas transporter l'ouverture vers une autre station lors du balayage;
   // conserver l'écoute si le clarifier ajuste seulement de 10 ou 100 Hz.
-  if(mode!==this.mode||Math.abs(hz-this.hz)>100)this.resetSquelch();
+  if(mode!==this.mode||Math.abs(hz-this.hz)>100){this.resetSquelch();this.filter?.reset()}
   this.hz=hz;this.mode=mode;this.cb.tuned?.(hz,mode);return true}
  initDSP(){if(this.started)return;this.started=true;this.send(`SET AR OK in=${Math.round(this.sampleRate)} out=${Math.round(this.context?.sampleRate||44100)}`);this.send('SET compression=0');this.send('SET agc=1 hang=0 thresh=-100 slope=6 decay=1000 manGain=50');this.tune(this.hz,this.mode);this.notify('waiting','Accord demandé · attente de trames audio SND…')}
  onMessage(data){if(typeof data==='string'){this.onText(data);return}if(!(data instanceof ArrayBuffer))return;const bytes=new Uint8Array(data);if(bytes.length<3)return;const label=String.fromCharCode(bytes[0],bytes[1],bytes[2]);if(label==='MSG'){this.onText(new TextDecoder('utf-8').decode(bytes.subarray(3)));return}if(label==='SND')this.onSound(bytes)}
@@ -104,7 +104,8 @@ class KiwiAudio{
   if(!this.audioStarted){this.audioStarted=true;this.notify('audio','Trames audio KiwiSDR reçues · lecture en cours')}
   // Le callback de mesure peut déclencher un nouvel accord du scanner.
   if(this.hz===hz&&this.mode===mode){
-   if(audible&&this.volume>0)this.play(samples)
+   if(audible&&this.volume>0)this.play(this.filter?.process(samples,this.sampleRate)??samples);
+   else if(this.filter?.frames||this.filter?.index)this.filter.reset();
   }
  }
  decodeADPCM(payload){const out=new Float32Array(payload.length*2);let j=0;for(let b of payload){for(const nib of [b&15,(b>>>4)&15]){const step=STEP_TABLE[this.decoderIndex];let diff=step>>3;if(nib&4)diff+=step;if(nib&2)diff+=step>>1;if(nib&1)diff+=step>>2;this.decoderSample=clamp(this.decoderSample+((nib&8)?-diff:diff),-32768,32767);this.decoderIndex=clamp(this.decoderIndex+INDEX_TABLE[nib&7],0,88);out[j++]=this.decoderSample/32768}}return out}

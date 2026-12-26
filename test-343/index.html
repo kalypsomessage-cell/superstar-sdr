@@ -1,4 +1,4 @@
-<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#080e15"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Superstar SDR"><link rel="stylesheet" href="style.css?v=346"><title>SUPERSTAR SDR · V3.4.6 Silver</title></head><body><main class="app" id="appRoot">
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#080e15"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Superstar SDR"><link rel="stylesheet" href="style.css?v=347"><title>SUPERSTAR SDR · V3.4.7 Silver</title></head><body><main class="app" id="appRoot">
 <div class="alwaysTop"><div class="radio-art"><img src="superstar360-silver.png" alt="Façade argentée de la Superstar 360, marque Président à gauche, référence Super Star 360 à droite"></div>
 <section class="face"><div class="screens"><div class="smeter"><strong id="smeter">S 0</strong><small id="meterInfo">S-MÈTRE</small></div><div class="freq"><strong id="frequency">7.15000</strong><small>MHz · <b id="modeLabel">LSB</b> · <span id="displayState">PRÉRÉGLAGE</span></small></div></div></section></div>
 <nav class="pageTabs" aria-label="Navigation SUPERSTAR SDR">
@@ -9,9 +9,9 @@
 <div class="pageContent">
 <section class="page active" id="page-hf" aria-label="Scan HF"></section>
 <section class="page" id="page-tune" aria-label="Accord manuel" hidden></section>
-<section class="page" id="page-settings" aria-label="Récepteurs et réglages" hidden><div class="appVersion">SUPERSTAR SDR · Version 3.4.6 Silver</div></section>
+<section class="page" id="page-settings" aria-label="Récepteurs et réglages" hidden><div class="appVersion">SUPERSTAR SDR · Version 3.4.7 Silver</div></section>
 </div>
-<section class="fine"><div class="fine-heading"><strong>ACCORD MANUEL · PAS</strong></div><div class="fine-buttons"><button id="manualDown" aria-label="Baisser la fréquence">−</button><select id="manualStepHz" aria-label="Pas de l’accord manuel"></select><button id="manualUp" aria-label="Monter la fréquence">+</button></div><div class="knobUnit" id="squelchUnit"><label for="squelch">SQUELCH <output id="squelchValue">−105 dBm</output></label><input id="squelch" type="range" min="-125" max="-65" step="1" value="-105"></div></section>
+<section class="fine"><div class="fine-heading"><strong>ACCORD MANUEL</strong><label class="filterChoice">FILTRES AUDIO <select id="audioFilter" aria-label="Filtres audio"><option value="off">OFF</option><option value="light">Léger</option><option value="medium">Moyen</option><option value="strong">Fort</option></select></label></div><div class="fine-buttons"><button id="manualDown" aria-label="Baisser la fréquence">−</button><select id="manualStepHz" aria-label="Pas de l’accord manuel"></select><button id="manualUp" aria-label="Monter la fréquence">+</button></div><div class="knobUnit" id="squelchUnit"><label for="squelch">SQUELCH <output id="squelchValue">−105 dBm</output></label><input id="squelch" type="range" min="-125" max="-65" step="1" value="-105"></div></section>
 <section class="radioBar"><div class="radioButtons"><button class="primary" id="connect">▶ ÉCOUTER</button><button id="disconnect" disabled>■ ARRÊTER</button></div><div class="connection" id="connection" role="status">HORS LIGNE</div><div class="signalRow"><span id="frames">0 trame audio</span><span id="audioRate">— Hz</span><span id="signal">— dBm</span></div></section>
 <section class="rxQuick"><label for="receiverSelect">📡 RÉCEPTEUR</label><select id="receiverSelect"></select><small id="receiverNote">37 récepteurs · choisis une station puis appuie sur ÉCOUTER</small></section>
 <section class="speedQuick"><label for="scanSpeed">SCAN HF</label><select id="scanSpeed"><option value="normal">NORMAL</option><option value="fast">RAPIDE ×1,5</option></select><small>Durée par position · normal 2,4 s · rapide 1,6 s</small></section>
@@ -25,8 +25,8 @@
 <input hidden id="importFavorites" type="file" accept=".json,application/json">
 <div id="memoryList" class="memories"></div></div></details>
 <details class="drawer"><summary>⚙ Réglages et tests de connexion</summary><div class="drawer-body"><label for="server">Récepteur KiwiSDR</label><input id="server" type="text" spellcheck="false" autocomplete="off"><label for="relay">Relais Cloudflare HTTPS</label><input id="relay" type="url" spellcheck="false" autocomplete="off"><button id="diag" class="full" type="button">VÉRIFIER LE RELAIS</button><p class="subtle" id="relayStatus" role="status">Relais non vérifié</p></div></details>
-<footer><p id="status" role="status">Prêt à écouter — appuyez sur ÉCOUTER.</p><small>SUPERSTAR SDR V3.4.6 Silver · HF · Europe</small></footer>
-</main><script src="kiwi-audio.js?v=346" defer></script><script src="app.js?v=346" defer></script></body></html>
+<footer><p id="status" role="status">Prêt à écouter — appuyez sur ÉCOUTER.</p><small>SUPERSTAR SDR V3.4.7 Silver · HF · Europe</small></footer>
+</main><script src="audio-filter.js?v=347" defer></script><script src="kiwi-audio.js?v=347" defer></script><script src="app.js?v=347" defer></script></body></html>
 
 
 
