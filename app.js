@@ -23,8 +23,8 @@ if(!['normal','fast'].includes(settings.scanSpeed))settings.scanSpeed='normal';
 if(!RECEIVERS.some(r=>r.id===settings.receiverId)){settings.receiverId='original';settings.server=DEFAULT;settings.relay=DEFAULT_RELAY;}
 if(!Array.isArray(settings.memories))settings.memories=[];
 settings.memories=settings.memories.filter(m=>safeHz(m.hz)&&['am','lsb','usb','nbfm','nfm'].includes(m.mode)).slice(0,120);
-const radio=new SuperstarKiwi.KiwiAudio({state:onRadioState,meter:onMeter,tuned:()=>{resetLanguageCapture();syncDisplay();},audio:onLanguageAudio});
-let lastDb=-100;let radioConnected=false;let scan=null;let liveMode='offline';let manualEditing=false;let languageAgent=null;let languageScanEpoch=0;
+const radio=new SuperstarKiwi.KiwiAudio({state:onRadioState,meter:onMeter,tuned:()=>{syncDisplay();},});
+let lastDb=-100;let radioConnected=false;let scan=null;let liveMode='offline';let manualEditing=false;
 function status(s){$('status').textContent=s}
 function connection(s,bad=false,ok=false){$('connection').textContent=s;$('connection').classList.toggle('bad',bad);$('connection').classList.toggle('ok',ok)}
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(settings))}catch(_){status('Attention : sauvegarde locale indisponible')}}
@@ -36,12 +36,12 @@ function syncDisplay(){
  for(const btn of $('bands').children)btn.classList.toggle('active',btn.dataset.band===settings.band);
  persist();updateScanPanel(scan?(scan.state==='running'?'BALAYAGE':scan.state==='listening'?'ÉCOUTE':'PAUSE'):'PRÊT')
 }
-function scanStop(message='Scan arrêté'){resetLanguageCapture();if(scan){clearTimeout(scan.timer);scan=null}if($('cbScanStop'))$('cbScanStop').disabled=true;if($('cbScan'))$('cbScan').disabled=false;if($('cbScanState'))$('cbScanState').textContent='PRÊT';for(const id of ['pauseScan','resumeScan','stopScan'])$(id).disabled=true;status(message);$('scanInfo').textContent='';updateScanPanel('ARRÊTÉ')}
-function updateScanPanel(state){if($('cbScanState')&&scan&&scan.name==='cb')$('cbScanState').textContent=state;if($('scanFrequency'))$('scanFrequency').textContent=format(settings.hz)+' MHz · '+settings.mode.toUpperCase();if($('scanState'))$('scanState').textContent=state}
+function scanStop(message='Scan arrêté'){if(scan){clearTimeout(scan.timer);scan=null};for(const id of ['pauseScan','resumeScan','stopScan'])$(id).disabled=true;status(message);$('scanInfo').textContent='';updateScanPanel('ARRÊTÉ')}
+function updateScanPanel(state){if($('scanFrequency'))$('scanFrequency').textContent=format(settings.hz)+' MHz · '+settings.mode.toUpperCase();if($('scanState'))$('scanState').textContent=state}
 function scanReady(){return radioConnected&&radio.audioStarted&&radio.ws?.readyState===WebSocket.OPEN}
 function pauseScan(message='Balayage en pause'){
  if(!scan||!['running','listening'].includes(scan.state))return false;
- resetLanguageCapture();clearTimeout(scan.timer);scan.timer=null;scan.state='paused';
+ clearTimeout(scan.timer);scan.timer=null;scan.state='paused';
  $('pauseScan').disabled=true;$('resumeScan').disabled=!scanReady();
  status(message);updateScanPanel('PAUSE MANUELLE');return true;
 }
@@ -52,7 +52,7 @@ function resumeScan(){
 }
 function tune(hz,band=null,fine=false){hz=Math.round(hz);if(!safeHz(hz)){status('Fréquence hors plage 0,01–30 MHz');return false}
  // Le clarifier conserve la liste et le prochain index du scan HF en pause.
- const keepHfScan=fine&&scan&&scan.name!=='cb';
+ const keepHfScan=fine&&scan;
  if(keepHfScan)pauseScan('Réglage fin · balayage en pause');
  else if(scan)scanStop('Scan arrêté · écoute maintenue');
  if(radioConnected&&!radio.tune(hz,settings.mode)){status('Impossible d’envoyer l’accord au récepteur');return false}
@@ -82,9 +82,9 @@ function onMeter({smeter,level,frames,rate}){
      const samples=s.noiseSamples.filter(Number.isFinite).sort((a,b)=>a-b);
      s.noise=samples.length?samples[Math.floor(samples.length/2)]:-120;
      s.calibrated=true;
-     s.threshold=s.name==='cb'?Math.max(-106,s.noise+5):Math.max(-108,s.noise+6);
+     s.threshold=Math.max(-108,s.noise+6);
    }
-   const strong=smeter>=(s.name==='cb'?-94:-97);
+   const strong=smeter>=-97;
    const aboveNoise=smeter>=s.threshold;
    const active=strong||aboveNoise;
    if(active){
@@ -94,7 +94,7 @@ function onMeter({smeter,level,frames,rate}){
        s.lastActivity=now;s.listenStart=now;
        $('resumeScan').disabled=false;$('pauseScan').disabled=true;
        status(`Activité radio sur ${format(settings.hz)} MHz · écoute en cours`);
-       $('scanInfo').textContent=`Signal ${Math.round(smeter)} dBm · reprise après 5 s sans activité (maximum 90 s)`;if(s.name==='cb'){$('cbInfo').textContent=`Activité radio détectée sur canal ${s.channel||cbChannel} · ${format(settings.hz)} MHz (non nécessairement une voix)`;$('cbScanState').textContent='SIGNAL DÉTECTÉ';}
+       $('scanInfo').textContent=`Signal ${Math.round(smeter)} dBm · reprise après 5 s sans activité (maximum 90 s)`;
        updateScanPanel('ÉCOUTE · SIGNAL');
      }
    }else{s.hitSince=0}
@@ -175,7 +175,7 @@ const SCAN_SETS={
  fr:[...range(7100000,7200000,2500,'lsb','40 m'),...range(3650000,3700000,2500,'lsb','80 m'),...range(14125000,14300000,2500,'usb','20 m')],
  qso:[...range(3650000,3700000,2500,'lsb','80 m'),...range(18120000,18165000,2500,'usb','17 m'),...range(24930000,24990000,2500,'usb','12 m')]
 };
-function scanDuration(name){return Math.round((name==='cb'?2000:2400)/(settings.scanSpeed==='fast'?1.5:1));}
+function scanDuration(name){return Math.round(2400/(settings.scanSpeed==='fast'?1.5:1));}
 function makeHfScan(name,list,index=0,state='running',source='scan'){
  return {name,list,index,timer:null,state,source,threshold:-108,lastFrames:radio.audioFrames,startAt:Date.now(),hits:0,lastActivity:0,listenStart:0,noiseSamples:[],calibrated:false,hitSince:0};
 }
@@ -184,7 +184,7 @@ function startScan(name){if(!scanReady()){status('SCAN INDISPONIBLE : attendre d
  if(scan&&scan.name===name&&scan.state==='paused'){resumeScan();return}
  scanStop('Nouveau balayage');let list=name==='fr'?SCAN_SETS.fr:name==='qso'?SCAN_SETS.qso:(()=>{const b=BANDS.find(b=>b.id===settings.band)||BANDS[1];return range(b.start,b.end,2500,b.mode,b.label)})();
  scan=makeHfScan(name,list);$('stopScan').disabled=false;$('pauseScan').disabled=false;$('resumeScan').disabled=true;scanStep()}
-function scanStep(){if(!scan||scan.state!=='running')return;resetLanguageCapture();const s=scan;const next=s.list[s.index%s.list.length];s.index++;if(s.name==='cb'){s.channel=next.channel;cbChannel=next.channel;showCb();$('cbScanState').textContent='BALAYAGE';}
+function scanStep(){if(!scan||scan.state!=='running')return;const s=scan;const next=s.list[s.index%s.list.length];s.index++;
  if(!radio.tune(next.hz,next.mode)){scanStop('Scan stoppé : accord refusé');return}
  settings.hz=next.hz;settings.mode=next.mode;settings.band=BANDS.find(b=>next.hz>=b.start&&next.hz<=b.end)?.id||null;syncDisplay();s.hits=0;s.threshold=0;s.noiseSamples=[];s.calibrated=false;s.hitSince=0;s.startAt=Date.now();s.lastFrames=radio.audioFrames;status(`SCAN ${s.name.toUpperCase()} · ${format(next.hz)} MHz ${next.mode.toUpperCase()}`);$('scanInfo').textContent=`Recherche d’activité : ${next.name} · ${s.index}/${s.list.length} positions`;updateScanPanel('BALAYAGE');s.timer=setTimeout(scanStep,scanDuration(s.name))}
 $('scanFR').onclick=()=>startScan('fr');$('scanQSO').onclick=()=>startScan('qso');$('scanBand').onclick=()=>startScan('band');
@@ -215,56 +215,18 @@ function recallMemory(mem){
 function renderMemories(){const parent=$('memoryList');parent.replaceChildren();if(settings.memories.length===0){const p=document.createElement('p');p.className='subtle';p.textContent='Aucune mémoire enregistrée.';parent.appendChild(p);return}
  settings.memories.forEach((mem,index)=>{const row=document.createElement('div');row.className='memory';const body=document.createElement('div');body.className='memText';const strong=document.createElement('strong');strong.textContent=`${format(mem.hz)} MHz · ${mem.mode.toUpperCase()}`;const small=document.createElement('small');small.textContent=mem.server||'';body.append(strong,small);const recall=document.createElement('button');recall.textContent='RAPPEL';recall.onclick=()=>{recallMemory(mem);$('memoryDrawer').open=false};const del=document.createElement('button');del.textContent='×';del.setAttribute('aria-label','Supprimer cette mémoire');del.onclick=()=>{settings.memories.splice(index,1);persist();renderMemories()};row.append(body,recall,del);parent.append(row)})}
 // Le tiroir des favoris reste sur HF : ouverture = fréquence stable pour mémoriser.
-$('memoryDrawer').addEventListener('toggle',()=>{if($('memoryDrawer').open&&scan&&scan.name!=='cb')pauseScan('Mémoires · balayage en pause')});
+$('memoryDrawer').addEventListener('toggle',()=>{if($('memoryDrawer').open&&scan)pauseScan('Mémoires · balayage en pause')});
 $('save').onclick=()=>{const parsed=SuperstarKiwi.parseServer($('server').value);if(!parsed){status('Adresse du KiwiSDR invalide');return}const m={hz:settings.hz,mode:settings.mode,server:parsed.origin+'/'};if(settings.memories.some(x=>x.hz===m.hz&&x.mode===m.mode&&x.server===m.server)){status('Cette fréquence est déjà en mémoire');return}settings.memories.unshift(m);settings.memories=settings.memories.slice(0,120);persist();renderMemories();status('Fréquence mémorisée')};
 window.addEventListener('pagehide',()=>radio.disconnect(false));
 syncDisplay();renderMemories();connection('HORS LIGNE · appuyez sur ÉCOUTER ICI');
-if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('./sw.js?v=330', {updateViaCache:'none'}).catch(()=>{});
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('./sw.js?v=340', {updateViaCache:'none'}).catch(()=>{});
 
-// V2.7 : sélecteur CB. Les 40 canaux normalisés incluent les sauts de fréquence historiques.
-const CB_FREQ_KHZ=[26965,26975,26985,27005,27015,27025,27035,27055,27065,27075,27085,27105,27115,27125,27135,27155,27165,27175,27185,27205,27215,27225,27255,27235,27245,27265,27275,27285,27295,27305,27315,27325,27335,27345,27355,27365,27375,27385,27395,27405];
-let cbChannel=19;
-function startCbScan(){
- if(!radio.audioStarted||!radio.ws||radio.ws.readyState!==WebSocket.OPEN){status('SCAN CB : appuyez d’abord sur ÉCOUTER et attendez les trames audio');return;}
- // La portée réelle dépend de l’antenne KiwiSDR; le scan n’est pas une reconnaissance vocale.
- scanStop('Démarrage du scan CB');
- const mode=$('cbMode').value;
- const list=CB_FREQ_KHZ.map((khz,i)=>({hz:khz*1000,mode,name:'CB',channel:i+1}));
- const startIndex=(cbChannel-1+40)%40;
- const ordered=list.slice(startIndex).concat(list.slice(0,startIndex));
- scan={name:'cb',list:ordered,index:0,timer:null,state:'running',threshold:-106,lastFrames:radio.audioFrames,startAt:Date.now(),hits:0,lastActivity:0,listenStart:0,noiseSamples:[],calibrated:false,hitSince:0};
- $('cbScanStop').disabled=false;$('cbScan').disabled=true;
- $('stopScan').disabled=false;$('pauseScan').disabled=false;$('resumeScan').disabled=true;
- $('cbInfo').textContent='Balayage des 40 canaux · détection expérimentale des signaux';
- scanStep();
-}
-$('cbScan').onclick=startCbScan;
-$('cbScanStop').onclick=()=>scanStop('Scan CB arrêté · écoute maintenue');
-
-function showCb(){
- const khz=CB_FREQ_KHZ[cbChannel-1];
- $('cbChannel').textContent=String(cbChannel).padStart(2,'0');
- $('cbFrequency').textContent=(khz/1000).toFixed(3).replace('.',',')+' MHz';
- $('cbInfo').textContent='Canal '+cbChannel+(cbChannel===19?' · routiers':cbChannel===27?' · appel CB':'')+' · '+(khz/1000).toFixed(3).replace('.',',')+' MHz';
-}
-$('cb19').onclick=()=>{cbChannel=19;showCb();};
-$('cb27').onclick=()=>{cbChannel=27;showCb();};
-$('cbPrev').onclick=()=>{cbChannel=cbChannel===1?40:cbChannel-1;showCb();};
-$('cbNext').onclick=()=>{cbChannel=cbChannel===40?1:cbChannel+1;showCb();};
-$('cbTune').onclick=()=>{
- const hz=CB_FREQ_KHZ[cbChannel-1]*1000,mode=$('cbMode').value;
- // Ne pas afficher un succès de réception si le récepteur n'est pas connecté.
- changeMode(mode);tune(hz,'cb');
- status('CB canal '+cbChannel+' · '+format(hz)+' MHz · '+mode.toUpperCase()+(radioConnected?' · accord demandé':' · accord préparé (connectez le récepteur)'));
-};
-showCb();
 
 // V3.0 : navigation par panneaux. Les éléments d'origine conservent leurs IDs et leurs événements.
 (function initPages(){
- const pages={hf:document.getElementById('page-hf'),cb:document.getElementById('page-cb'),networks:document.getElementById('page-networks'),allband:document.getElementById('page-allband'),tune:document.getElementById('page-tune'),settings:document.getElementById('page-settings')};
+ const pages={hf:document.getElementById('page-hf'),tune:document.getElementById('page-tune'),settings:document.getElementById('page-settings')};
  const move=(selector,page)=>{const el=document.querySelector(selector);if(el&&pages[page])pages[page].appendChild(el)};
  move('#hfDrawer','hf');
- move('#cbPanel','cb');
  move('.fine','hf');
  move('#memoryDrawer','hf');
  move('.quick','tune');
@@ -282,7 +244,7 @@ showCb();
   if(page!=='hf')$('memoryDrawer').open=false;
   // Accord doit laisser la fréquence stable, même si le signal disparaît
   // pendant le réglage. Reprendre reste une action volontaire dans HF.
-  if(page==='tune'&&scan&&scan.name!=='cb')pauseScan('Accord · balayage en pause, fréquence conservée');
+  if(page==='tune'&&scan)pauseScan('Accord · balayage en pause, fréquence conservée');
   for(const [id,pane] of Object.entries(pages)){pane.hidden=id!==page;pane.classList.toggle('active',id===page)}
   for(const button of tabs){const selected=button.dataset.page===page;button.classList.toggle('active',selected);button.setAttribute('aria-selected',String(selected))}
   try{sessionStorage.setItem('superstar-page',page)}catch(_){}
@@ -290,7 +252,7 @@ showCb();
  }
  tabs.forEach(button=>button.addEventListener('click',()=>activate(button.dataset.page)));
  let initial='hf';try{initial=sessionStorage.getItem('superstar-page')||'hf'}catch(_){}
- activate(initial);
+ activate(Object.hasOwn(pages,initial)?initial:'hf');
 })();
 
 // Fix restoration de position iOS : revenir au début lors du lancement.
@@ -349,54 +311,4 @@ window.addEventListener('pageshow',()=>{superstarResetScroll();requestAnimationF
  window.addEventListener('pageshow',()=>{pageActive=true;sync()});
  window.addEventListener('pagehide',()=>{pageActive=false;sync()});
  sync();
-})();
-
-
-
-// V3.1.9 : agent de détection locale, facultatif.
-function resetLanguageCapture(){languageScanEpoch++;languageAgent?.reset()}
-function languageTag(hz,mode){return languageScanEpoch+':'+hz+':'+mode}
-function onLanguageAudio(frame){
- if(!languageAgent?.enabled||document.visibilityState!=='visible'||!radioConnected)return;
- if(scan&&scan.state!=='listening')return;
- if(scan?.name==='cb'||!BANDS.some(b=>frame.hz>=b.start&&frame.hz<=b.end))return;
- const page=$('appRoot').dataset.page;
- if(page!=='hf'&&page!=='tune')return;
- languageAgent.push({...frame,tag:languageTag(frame.hz,frame.mode)});
-}
-(function initLanguageAI(){
- if(!window.SuperstarLanguageAI)return;
- const button=$('aiToggle'),detail=$('aiStatus'),badge=$('aiIndicator');
- const update=(state,message)=>{
-  detail.textContent=message;
-  button.textContent=state==='off'||state==='error'?'IA FR':state==='loading'?'IA…':state==='busy'?'IA ↻':'IA FR ✓';
-  button.setAttribute('aria-pressed',String(state!=='off'&&state!=='error'));
-  button.classList.toggle('aiActive',state==='ready'||state==='busy');
-  button.title=message;
-  badge.textContent=state==='off'?'':state==='error'?'IA INDISPO':message.startsWith('Français probable')?'FR '+message.match(/(\d+) %/)?.[1]+' %':state==='loading'?'CHARGEMENT':state==='busy'?'ANALYSE':message.startsWith('Autre langue')?'AUTRE LANGUE':'';
- };
- languageAgent=new window.SuperstarLanguageAI.LanguageAgent({
-  onStatus:update,
-  onResult:r=>{
-   if(r.tag!==languageTag(settings.hz,settings.mode)||document.visibilityState!=='visible'||!radioConnected||!['hf','tune'].includes($('appRoot').dataset.page))return;
-   if(r.kind==='french'){
-    status('IA : français probable · '+Math.round(r.score*100)+' % · écoute conservée');
-    if(scan?.state==='listening')$('scanInfo').textContent='IA : français probable · '+Math.round(r.score*100)+' %';
-   }
-   // Deux détections indépendantes à haute confiance sur la même fréquence :
-   // seule cette situation permet à l'IA de poursuivre le scan. Le choix
-   // explicite PAUSE / ACCORD / favori reste toujours prioritaire.
-   if(r.skip&&scan?.state==='listening'&&scan.name!=='cb'){
-    scan.state='running';$('pauseScan').disabled=false;$('resumeScan').disabled=true;
-    scanStep();status('IA : autre langue confirmée · reprise du balayage');
-   }
-  }
- });
- button.onclick=()=>{
-  if(languageAgent.worker){languageAgent.stop();return;}
-  if(!window.confirm('Activer IA FR sur les bandes HF radioamateurs ? Deux modèles ouverts à télécharger (environ 100 Mo, Wi-Fi conseillé). Analyse locale et éphémère, sans envoi du son.'))return;
-  languageAgent.start();
- };
- document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')resetLanguageCapture()});
- window.addEventListener('pagehide',()=>languageAgent.stop());
 })();

@@ -94,8 +94,6 @@ class KiwiAudio{
   if(!this.audioStarted){this.audioStarted=true;this.notify('audio','Trames audio KiwiSDR reçues · lecture en cours')}
   // Le callback de mesure peut déclencher un nouvel accord du scanner.
   if(this.hz===hz&&this.mode===mode){
-   // La copie pour l'IA est facultative et ne doit jamais interrompre le son.
-   try{this.cb.audio?.({samples,rate:this.sampleRate,hz,mode,smeter:this.smeter,audible})}catch(_){}
    if(audible&&this.volume>0)this.play(samples)
   }
  }

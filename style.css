@@ -1,12 +1,8 @@
 :root{color-scheme:dark;font-family:system-ui,-apple-system,sans-serif;background:#080c13;color:#eaf4ff}*{box-sizing:border-box}body{margin:0;background:linear-gradient(#121d2b,#05070b);min-height:100vh}button,input,select{font:inherit}button{cursor:pointer;touch-action:manipulation;color:#f4f8ff;border:1px solid #647789;border-radius:10px;background:linear-gradient(#435365,#1a2533);padding:10px 7px;font-weight:750;min-height:43px}button:disabled{opacity:.34}button:active{filter:brightness(1.3)}.app{width:min(100%,670px);margin:auto;padding:8px 9px 25px}.top{display:flex;justify-content:space-between;align-items:center;gap:5px;padding:5px 3px 9px}.top h1{font-size:clamp(18px,5vw,28px);font-style:italic;letter-spacing:.3px;margin:0;text-shadow:0 2px 4px #000}.star{color:#f13b46}.edition{font-weight:800;border:1px solid #11aafa;border-radius:10px;padding:6px 8px;color:#53c9ff}.radio-art{border:2px solid #87939f;border-radius:10px;overflow:hidden;box-shadow:0 2px 15px #000;background:#1c242d}.radio-art img{display:block;width:100%;height:auto}.face{margin-top:8px;background:linear-gradient(145deg,#283f53,#0b1721);border:1px solid #82939d;border-radius:10px;padding:7px}.screens{display:grid;grid-template-columns:30% 1fr;gap:7px}.screens>div{background:#020b10;border:1px solid #566c80;border-radius:7px;padding:6px;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center}.smeter strong{font-size:clamp(17px,5vw,26px);color:#7ff69c}.screens small{font-size:10px;color:#a8c2cd}.freq strong{font-family:ui-monospace,monospace;font-size:clamp(27px,9vw,48px);color:#37e7fa;letter-spacing:-1px}.fine,.radioBar,.panel,.quick,.drawer{border:1px solid #536d82;background:linear-gradient(130deg,#1c2d3c,#111a25);border-radius:11px;margin-top:8px;padding:9px}.fine-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px}.fine-heading span{color:#b1c2cf;font-size:10px}.fine-buttons{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:7px}.fine-buttons button{font-size:12px;padding:8px 2px;border-color:#43b4ec}.radioButtons{display:grid;grid-template-columns:1.4fr 1fr;gap:7px}.radioButtons .primary{background:linear-gradient(#20bc50,#08772a);border-color:#60ff84;box-shadow:0 0 8px #158a37}.connection{font-size:12px;text-align:center;color:#b8cdd8;padding:7px 0 3px}.connection.ok{color:#78efa0}.connection.bad{color:#ff9797}.signalRow{display:flex;justify-content:space-between;color:#9bb6c6;font-size:10px}.head{display:flex;justify-content:space-between;align-items:center;gap:10px}.head h2{font-size:16px;margin:0}.head span{font-size:12px;color:#60ecab;font-weight:800}.scanMonitor{text-align:center;color:#35d9ff;font-weight:700;margin:7px 0}.scanModes,.scanActions{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:6px}.scanModes button,.scanActions button{font-size:11px;padding:7px 3px}.scanModes button:first-child{border-color:#18c9ff}.subtle{font-size:11px;color:#afc0ce;margin:7px 0 0}.quick{display:grid;grid-template-columns:22% 1fr 1fr;gap:9px;align-items:center}.quick label{font-size:10px;font-weight:800;display:block}.quick select{width:100%;padding:6px 2px;background:#0c1b26;border:1px solid #5c8599;border-radius:7px;color:white;margin-top:5px}.knobUnit output{font-size:10px;color:#7edcff}.knobUnit input{width:100%;accent-color:#29bdf8;margin:7px 0 0}.drawer{padding:0}.drawer>summary{padding:12px;cursor:pointer;font-weight:750;font-size:14px;list-style-position:inside}.drawer-body{padding:9px 12px 13px;border-top:1px solid #526778}.drawer-body label{display:block;font-size:12px;margin:9px 0 4px}.drawer-body input{width:100%;padding:10px;background:#071723;color:white;border:1px solid #6c8798;border-radius:8px}.bands{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.bands button{font-size:12px}.bands button.active{background:#0e6393;border-color:#37eaff}.tuning{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:9px 0}.full{width:100%;margin-top:9px}.memories{margin-top:9px}.memory{display:flex;gap:5px;align-items:center;margin-top:6px}.memText{flex:1;min-width:0}.memText small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}footer{text-align:center;color:#abc0ce;font-size:12px}footer p{margin-bottom:5px}@media(max-width:360px){.app{padding:6px}.scanModes button{font-size:10px}.fine-heading span{display:none}.quick{gap:5px}}
 
-/* V2.7 : menus CB et AIR */
-.cbPresets{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 8px}.cbPresets button{font-size:12px;border-color:#35bff0}.cbSelector{display:grid;grid-template-columns:56px 1fr 56px;align-items:center;gap:8px;margin:10px 0}.cbSelector>button{font-size:25px}.cbReadout{display:flex;flex-direction:column;align-items:center;gap:3px;background:#030d15;border:1px solid #4c8da5;border-radius:9px;padding:8px;color:#42e3ff}.cbReadout strong{font:700 30px ui-monospace,monospace}.cbReadout span{font-size:15px}.drawer-body select{width:100%;padding:10px;background:#071723;color:#fff;border:1px solid #6c8798;border-radius:8px}.airWarning{border:1px solid #b18b41;background:#342b1c;color:#ffe2a5;border-radius:8px;padding:12px;font-size:12px;line-height:1.5}
+.drawer-body select{width:100%;padding:10px;background:#071723;color:#fff;border:1px solid #6c8798;border-radius:8px}
 
-/* V2.8 : écran principal compact et CB visible */
 .hfDrawer .scanPanel{margin:0;border:0;background:transparent;padding:0}
-.cbMain{padding:9px}.cbMain .cbCompact{display:grid;grid-template-columns:1.1fr 1fr;align-items:center;gap:8px}.cbMain .cbSelector{grid-template-columns:34px 1fr 34px;gap:4px;margin:5px 0}.cbMain .cbSelector>button{padding:3px;min-height:39px;font-size:20px}.cbMain .cbReadout{padding:5px 2px}.cbMain .cbReadout strong{font-size:22px}.cbMain .cbReadout span{font-size:11px}.cbMain .cbPresets{grid-template-columns:1fr;gap:5px;margin:0}.cbMain .cbPresets button{min-height:34px;font-size:11px}.cbControls{display:grid;grid-template-columns:1fr 1fr 1.15fr .8fr;gap:5px;align-items:end}.cbControls label{font-size:10px;font-weight:800}.cbControls select{display:block;width:100%;height:41px;background:#0b1b29;color:#fff;border:1px solid #4d839a;border-radius:8px}.cbControls button{font-size:11px;padding:5px 2px;min-height:41px}.cbScanBtn{background:linear-gradient(#126b9e,#08436a);border-color:#25c5ff}.cbMain .subtle{margin-top:6px}
-@media(max-width:380px){.cbControls{grid-template-columns:1fr 1fr;}.cbMain .cbReadout strong{font-size:19px}.cbMain .cbPresets button{font-size:10px}}
 
 .rxQuick,.speedQuick{display:grid;grid-template-columns:98px 1fr;gap:5px 8px;align-items:center;background:#142432;border:1px solid #527b95;border-radius:9px;padding:7px;margin-top:6px}.rxQuick label,.speedQuick label{font-size:11px;font-weight:800}.rxQuick select,.speedQuick select{min-width:0;width:100%;padding:8px 4px;border-radius:7px;background:#061724;color:white;border:1px solid #568ca5;font-size:12px}.rxQuick small,.speedQuick small{grid-column:1/-1;color:#abc4d4;font-size:10px}@media(max-width:390px){.rxQuick,.speedQuick{grid-template-columns:90px 1fr}.fine,.radioBar,.quick,.panel{padding:6px;margin-top:5px}.fine-buttons button{min-height:36px}}
 
@@ -18,7 +14,7 @@
 .alwaysTop .screens{padding:7px}
 .alwaysTop .smeter,.alwaysTop .freq{padding:6px}
 .alwaysTop .freq strong{font-size:clamp(28px,7vw,44px)}
-.pageTabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;position:sticky;top:0;z-index:11;background:#091522;padding:8px 0 7px;margin:5px 0}
+.pageTabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;position:sticky;top:0;z-index:11;background:#091522;padding:8px 0 7px;margin:5px 0}
 .pageTabs .tab{min-width:0;padding:11px 2px;font-size:12px;font-weight:800;border-radius:9px;border:1px solid #517b95;background:#1c3041;color:#dce9f2}
 .pageTabs .tab.active{background:linear-gradient(#0874a4,#084c74);border-color:#50c8f3;color:white}
 .page[hidden]{display:none!important}
@@ -92,112 +88,4 @@ html,body{scroll-behavior:auto!important;overflow-anchor:none;}
 @media(max-width:430px) and (max-height:740px){
  #appRoot[data-page="hf"] .radio-art img{max-height:clamp(76px,calc(100dvh - 565px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)),150px)!important}
  #page-hf:not([hidden]){gap:4px}
-}
-
-/* V3.1.8 : accès aux réseaux · onglet de même hauteur que la navigation d'origine */
-.pageTabs{grid-template-columns:repeat(5,minmax(0,1fr))}
-.pageTabs .tab{font-size:clamp(10px,2.85vw,12px);white-space:nowrap;letter-spacing:-.2px}
-#page-networks{min-height:0}
-#page-networks .networkPanel{padding:9px;display:grid;gap:8px}
-.networkCats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
-.networkCats button{font-size:10px;min-height:42px;padding:4px 1px}
-.networkCats button[aria-pressed="true"]{background:linear-gradient(#0874a4,#084c74);border-color:#50c8f3}
-.networkLabel{font-size:10px;font-weight:800;color:#a8c2cd}
-.networkPick{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:6px}
-.networkPick select{width:100%;min-width:0;background:#071723;color:#f4f8ff;border:1px solid #6c8798;border-radius:8px;padding:7px;font-size:13px;font-weight:700}
-.networkPick button{font-size:25px;padding:0}
-.networkInfo{min-width:0;background:#06131d;border:1px solid #446477;border-radius:8px;padding:8px;display:grid;gap:5px}
-.networkInfo strong{font-size:15px;color:#42e3ff}
-.networkInfo small{font-size:11px;color:#81dba6}
-.networkInfo p,.networkHint{font-size:11px;line-height:1.35;color:#bad0dc;margin:0}
-.networkActions{display:grid;grid-template-columns:1.2fr 1fr;gap:6px}
-.networkActions>*{min-height:43px;display:flex;align-items:center;justify-content:center;text-decoration:none;font-size:12px}
-.networkActions .netPrimary{background:linear-gradient(#20bc50,#08772a);border:1px solid #60ff84;border-radius:10px;color:#fff;font-weight:800}
-.networkActions button{padding:4px}
-
-
-
-
-
-
-#appRoot[data-page="networks"] .radioBar{display:none}
-#appRoot[data-page="networks"] #status{display:none}
-@media(max-width:430px){.pageTabs .tab{padding:7px 1px;min-height:43px}.networkCats button{font-size:10px}.networkPanel .head h2{font-size:15px}}
-/* Le bouton ARRÊTER reste accessible si une écoute HF/CB était déjà active. */
-#appRoot[data-page="networks"]:has(#disconnect:not([disabled])) .radioBar{display:block}
-@media(max-width:360px){.pageTabs .tab{font-size:10px;white-space:normal;line-height:1.05}}
-
-/* V3.1.9 — IA locale, un contrôle compact dans la ligne HF existante. */
-.aiHead{display:flex;align-items:center;gap:5px;min-width:0}
-#aiToggle{min-height:26px;padding:3px 6px;font-size:10px;border-color:#528299;white-space:nowrap;line-height:16px}
-#aiToggle.aiActive{color:#8eefa9;border-color:#5ce59a;background:#103b2e}
-#aiIndicator{max-width:90px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:9px;color:#90d9f3}
-#aiIndicator:empty{display:none}
-#scanState{white-space:nowrap}
-.aiSettings #aiStatus{font-size:12px;color:#81dba6;margin:7px 0}
-@media(max-width:390px){#aiToggle{padding:2px 4px;min-height:25px}#aiIndicator{max-width:73px;font-size:8px}.aiHead{gap:4px}#scanState{font-size:10px}}
-
-/* V3.2.0 : onglet ALL BAND autonome, sans modifier la hauteur de la barre HF. */
-.pageTabs{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
-.pageTabs .tab{font-size:clamp(10px,2.4vw,12px);white-space:normal;line-height:1.12}
-#page-allband{min-height:0}
-#page-allband .allBandPanel{display:grid;gap:7px;padding:8px}
-.allBandPanel .head h2{font-size:15px;margin:0}
-#abCount{font-size:11px;color:#90d9f3}
-.abFilters{display:grid;grid-template-columns:1fr 1.4fr;gap:6px;min-width:0}
-.abFilters label{font-size:10px;font-weight:800;min-width:0;color:#b8cdd8;display:grid;gap:3px}
-.abFilters input,.abFilters select,.abPicker select{width:100%;min-width:0;border:1px solid #536f83;border-radius:8px;background:#071723;color:#f4f8ff;padding:7px;font-size:13px;min-height:38px}
-.abMode{display:flex;align-items:center;justify-content:space-between;font-size:11px;color:#a8c2cd;gap:5px}
-.abMode label{display:flex;align-items:center;gap:5px;font-weight:700}
-.abMode input{accent-color:#42d7f0;width:17px;height:17px;margin:0}
-.abPicker{display:grid;grid-template-columns:minmax(0,1fr) 42px;gap:5px}
-.abPicker button{padding:0;font-size:23px;min-height:38px}
-.abSelected{border:1px solid #446477;border-radius:8px;padding:7px;background:#06131d;display:grid;gap:4px;min-width:0}
-.abSelected strong{color:#42e3ff;font-size:14px}
-.abSelected small{color:#81dba6;font-size:11px}
-.abSelected p,.abHint{font-size:11px;line-height:1.3;margin:0;color:#bad0dc}
-.abActions{display:grid;grid-template-columns:1.3fr 1fr;gap:6px}
-.abActions a,.abActions button,.abLinks a{display:flex;align-items:center;justify-content:center;text-decoration:none;text-align:center;border-radius:8px;font-size:12px;min-height:39px;font-weight:800;color:#f4f8ff}
-#abOpen{background:linear-gradient(#20bc50,#08772a);border:1px solid #60ff84}
-#abOpen[aria-disabled=true]{opacity:.35;pointer-events:none}
-#abFavorite[aria-pressed=true]{color:#ffdc75;border-color:#ffdc75}
-.abDirectories h3{margin:0 0 4px;font-size:10px;color:#b8cdd8}
-.abLinks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
-.abLinks a{background:#1c3041;border:1px solid #517b95;min-height:34px;font-size:10px}
-#appRoot[data-page="allband"] .radioBar,#appRoot[data-page="allband"] #status{display:none}
-#appRoot[data-page="allband"]:has(#disconnect:not([disabled])) .radioBar{display:block}
-@media(max-width:430px){.pageTabs .tab{font-size:10px;min-height:43px;padding:5px 1px}}
-@media(max-width:360px){.pageTabs .tab{font-size:9px}}
-#abRef{color:#8ed8ee;font-size:10px;justify-self:start}
-#abRef[hidden]{display:none}
-.abActions{grid-template-columns:1.15fr 1.05fr .85fr}
-.abActions>*{font-size:10px;padding:4px 2px}
-
-/* V3.2.1 : écoute interne uniquement, commandes cohérentes avec HF. */
-.abActions .netPrimary,.networkActions .netPrimary{background:linear-gradient(#20bc50,#08772a);border:1px solid #60ff84;color:#fff}
-.abActions .netPrimary{font-size:11px;padding:4px 2px}
-.networkActions .netPrimary{font-size:12px;padding:4px 2px}
-.directControls{display:grid;gap:5px;font-size:12px;color:#c3dfec}
-.directControls[hidden],.directControls [hidden]{display:none}
-.directControls label,.directControls>div{display:flex;align-items:center;gap:4px;min-width:0}
-.directControls input[type=range]{min-width:0;flex:1;width:60px}
-.directControls input[type=number]{width:108px;font-size:16px}
-.directControls select{width:78px;font-size:16px}
-.directControls>div{flex-wrap:wrap}
-.directControls>div label:last-child{flex:1 0 100%}
-@media(max-width:390px) and (max-height:850px){
- #page-settings .drawer-body{gap:4px;padding:4px}
- #page-settings .drawer-body>*{margin-block:0}
- #page-settings small{line-height:1.15}
-}
-@media(max-width:390px) and (max-height:850px){
- #page-settings>*{margin-block:3px}
- #page-settings :is(.rxQuick,.speedQuick){padding:3px 6px;row-gap:1px}
- #page-settings .aiSettings{padding:5px}
- #page-settings .subtle{font-size:11px;line-height:1.2;margin:3px 0}
- #appRoot[data-page=settings] .radio-art img{max-height:72px!important;object-fit:contain}
-}
-@media(max-width:390px) and (max-height:850px){
- #appRoot:is([data-page=settings],[data-page=allband],[data-page=networks]) .face .screens{display:none}
- #appRoot:is([data-page=allband],[data-page=networks]) .radio-art img{max-height:115px!important}
 }

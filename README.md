@@ -1,7 +1,3 @@
-# SUPERSTAR SDR 3.3.0
+# SUPERSTAR SDR 3.4.0 Silver
 
-Voir le [bilan des tests et compatibilités](BILAN.md).
-
-## Historique
-
-SUPERSTAR SDR V3.1.1 : correction façade coupée sur iPhone. Désactivation sticky et restauration du scroll, façade complète. Worker Cloudflare inchangé. Publier les fichiers du ZIP sur GitHub Pages.
+Interface HF classique inspirée de la version 3.1.1 avec réglage fin, squelch et mémoires sur la page HF.

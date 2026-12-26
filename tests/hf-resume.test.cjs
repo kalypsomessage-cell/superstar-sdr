@@ -158,12 +158,6 @@ test('STOP et accord manuel restent des arrêts volontaires ; nouveau scan repar
   a.tab('tune'); a.adjust(1000); assert.equal(a.run('scan'), null);
 });
 
-test('CB inchangée : Accord seul ne suspend pas le scan CB ; un réglage fin arrête le scan CB', () => {
-  const a = app(); a.el('cbMode').value = 'am'; a.click('cbScan');
-  assert.equal(a.run('scan.name'), 'cb'); a.tab('tune');
-  assert.equal(a.run('scan.state'), 'running'); a.adjust(10);
-  assert.equal(a.run('scan'), null); assert.equal(a.el('cbScan').disabled, false);
-});
 
 test('la perte de connexion invalide la reprise', () => {
   const a = app(); a.click('scanBand'); a.tab('tune'); a.run("onRadioState('closed','Perte du flux')");
@@ -241,12 +235,12 @@ function fakeWakeLock() {
   const wakeLock = {async request(type) { calls.push(type);return makeLock(); }};
   return {wakeLock,calls,locks,makeLock};
 }
-test('écran maintenu allumé par défaut et navigation HF/CB/Accord sans nouvelle demande', async () => {
+test('écran maintenu allumé par défaut et navigation HF/Accord sans nouvelle demande', async () => {
   const f=fakeWakeLock(), a=app({wakeLock:f.wakeLock});
   await flush();
   assert.equal(a.el('keepAwake').value,'on');assert.deepEqual(f.calls,['screen']);
   assert.match(a.el('wakeStatus').textContent,/^Actif/);
-  a.tab('cb');a.tab('tune');a.tab('hf');a.doc.emit('click');await flush();
+  a.tab('tune');a.tab('hf');a.doc.emit('click');await flush();
   assert.equal(f.calls.length,1);assert.equal(f.locks[0].released,false);
 });
 test('libération en arrière-plan et réactivation lors du retour visible', async () => {
@@ -338,4 +332,11 @@ test('le tiroir des favoris se referme à la navigation et ne modifie pas le pro
   a.tab('settings');assert.equal(a.el('memoryDrawer').open,false);
   a.tab('hf');a.click('resumeScan');
   assert.equal(a.run('scan.name'),'fr');assert.equal(a.run('settings.hz'),7107500);
+});
+
+test('navigation classique limitée aux trois panneaux et accord fin sur HF',()=>{
+ const page=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
+ assert.deepEqual([...page.matchAll(/data-page="([^"]+)"/g)].map(m=>m[1]),['hf','tune','settings']);
+ assert.doesNotMatch(page,/iframe|language-ai|cbPanel|aiToggle/);
+ assert.deepEqual([...page.match(/<section class="fine">.*?<\/section>/)[0].matchAll(/data-step="([^"]+)"/g)].map(m=>Number(m[1])),[-100,-10,10,100]);
 });
