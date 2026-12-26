@@ -122,3 +122,11 @@ html,body{scroll-behavior:auto!important;overflow-anchor:none;}
  #page-hf .scanModes button,#page-hf .scanActions button{min-height:36px}
  #page-hf .scanModes,#page-hf .scanActions{margin-top:3px}
 }
+.pageTabs{grid-template-columns:repeat(4,minmax(0,1fr))}
+.cwBox{padding:10px;border:1px solid #517b95;background:#142534;border-radius:12px;display:grid;gap:7px}
+.cwHead{display:flex;align-items:center;justify-content:space-between;font-size:14px}
+#cwClear{font-size:13px;padding:8px 14px;min-height:40px}
+#cwSource{color:#47defb;font-size:15px}
+#cwInfo{color:#b4cad9}
+#cwText{background:#020d12;color:#8effaf;border-radius:8px;padding:10px;font:600 19px/1.45 monospace;overflow:auto;overflow-wrap:anywhere;height:clamp(50px,calc(100dvh - 604px),206px)}
+#cwText:empty:before{content:'En attente de Morse…';font:14px system-ui;color:#91acbd}

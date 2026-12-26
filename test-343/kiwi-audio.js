@@ -99,6 +99,7 @@ class KiwiAudio{
   if(!samples.length)return;let sum=0;for(const v of samples)sum+=v*v;const rms=Math.sqrt(sum/samples.length);this.lastRms=20*Math.log10(Math.max(rms,1e-6));this.audioFrames++;this.lastAudio=Date.now();
   // Comptabiliser la durée des échantillons, indépendamment de la gigue WebSocket.
   const hz=this.hz,mode=this.mode;
+  this.cb.morse?.(samples,this.sampleRate,hz,mode);
   const audible=this.squelchAllows(this.smeter,1000*samples.length/this.sampleRate);
   this.cb.meter?.({smeter:this.smeter,level:this.lastRms,frames:this.audioFrames,rate:this.sampleRate});
   if(!this.audioStarted){this.audioStarted=true;this.notify('audio','Trames audio KiwiSDR reçues · lecture en cours')}

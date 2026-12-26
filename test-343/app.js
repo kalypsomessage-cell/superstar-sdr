@@ -85,12 +85,40 @@ if(!settings.memories.length){
  }catch{}
 }
 settings.memories=settings.memories.filter(m=>safeHz(m?.hz)&&['am','lsb','usb','nbfm','nfm'].includes(m.mode)).slice(0,120);
-const radio=new SuperstarKiwi.KiwiAudio({state:onRadioState,meter:onMeter,tuned:()=>{syncDisplay();},});
+let cwReader=null,cwKey='',cwSession=-1;
+function cwChannel(){return [settings.receiverId,settings.hz,settings.mode].join('/')}
+function clearMorse(){
+ cwReader=null;cwKey='';
+ $('cwText').textContent='';
+ $('cwSource').textContent='Source inconnue';
+ $('cwInfo').textContent='Lancer l’écoute sur une fréquence fixe';
+}
+function readMorse(samples,rate,hz,mode){
+ if($('appRoot').dataset.page!=='morse'||hz!==settings.hz||mode!==settings.mode)return;
+ if(!cwReader||cwSession!==radio.generation||cwReader.rate!==rate){
+  clearMorse();cwKey=cwChannel();cwSession=radio.generation;
+  cwReader=new MorseReader(rate);
+ }
+ cwReader.push(samples);
+ const box=$('cwText');
+ if(box.textContent!==cwReader.text){
+  const follow=box.scrollHeight-box.scrollTop<=box.clientHeight+10;
+  box.textContent=cwReader.text;
+  if(follow)box.scrollTop=box.scrollHeight;
+ }
+ const source=cwReader.source(hz,mode);
+ if($('cwSource').textContent!==source)$('cwSource').textContent=source;
+ const info=cwReader.tone?'Tonalité ≈ '+cwReader.tone+' Hz':'Recherche de tonalité…';
+ if($('cwInfo').textContent!==info)$('cwInfo').textContent=info;
+}
+$('cwClear').addEventListener('click',clearMorse);
+const radio=new SuperstarKiwi.KiwiAudio({morse:readMorse,state:onRadioState,meter:onMeter,tuned:()=>{syncDisplay();},});
 let lastDb=-100;let radioConnected=false;let scan=null;let liveMode='offline';let manualEditing=false;
 function status(s){$('status').textContent=s}
 function connection(s,bad=false,ok=false){$('connection').textContent=s;$('connection').classList.toggle('bad',bad);$('connection').classList.toggle('ok',ok)}
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(settings));return true}catch(_){status('Attention : sauvegarde locale indisponible')}}
 function syncDisplay(){
+ if(cwKey&&cwKey!==cwChannel())clearMorse();
  $('frequency').textContent=format(settings.hz);$('modeLabel').textContent=settings.mode.toUpperCase();
  $('mode').value=settings.mode==='nfm'?'nbfm':settings.mode;
  if(!manualEditing)$('manualFrequency').value=format(settings.hz).replace('.',',');
@@ -418,7 +446,7 @@ syncDisplay();renderMemories();connection('HORS LIGNE · appuyez sur ÉCOUTER IC
 
 // V3.0 : navigation par panneaux. Les éléments d'origine conservent leurs IDs et leurs événements.
 (function initPages(){
- const pages={hf:document.getElementById('page-hf'),tune:document.getElementById('page-tune'),settings:document.getElementById('page-settings')};
+ const pages={morse:document.getElementById('page-morse'),hf:document.getElementById('page-hf'),tune:document.getElementById('page-tune'),settings:document.getElementById('page-settings')};
  const move=(selector,page)=>{const el=document.querySelector(selector);if(el&&pages[page])pages[page].appendChild(el)};
  move('#hfDrawer','hf');
  move('.fine','hf');
@@ -438,6 +466,8 @@ syncDisplay();renderMemories();connection('HORS LIGNE · appuyez sur ÉCOUTER IC
   if(page!=='hf')$('memoryDrawer').open=false;
   // Accord doit laisser la fréquence stable, même si le signal disparaît
   // pendant le réglage. Reprendre reste une action volontaire dans HF.
+  if(page==='morse'&&scan)pauseScan('Morse · balayage en pause');
+  if(page!=='morse')cwReader=null;
   if(page==='tune'&&scan)pauseScan('Accord · balayage en pause, fréquence conservée');
   for(const [id,pane] of Object.entries(pages)){pane.hidden=id!==page;pane.classList.toggle('active',id===page)}
   for(const button of tabs){const selected=button.dataset.page===page;button.classList.toggle('active',selected);button.setAttribute('aria-selected',String(selected))}
