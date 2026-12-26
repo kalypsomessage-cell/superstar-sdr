@@ -81,7 +81,12 @@ class KiwiAudio{
   this.hz=hz;this.mode=mode;this.cb.tuned?.(hz,mode);return true}
  initDSP(){if(this.started)return;this.started=true;this.send(`SET AR OK in=${Math.round(this.sampleRate)} out=${Math.round(this.context?.sampleRate||44100)}`);this.send('SET compression=0');this.send('SET agc=1 hang=0 thresh=-100 slope=6 decay=1000 manGain=50');this.tune(this.hz,this.mode);this.notify('waiting','Accord demandé · attente de trames audio SND…')}
  onMessage(data){if(typeof data==='string'){this.onText(data);return}if(!(data instanceof ArrayBuffer))return;const bytes=new Uint8Array(data);if(bytes.length<3)return;const label=String.fromCharCode(bytes[0],bytes[1],bytes[2]);if(label==='MSG'){this.onText(new TextDecoder('utf-8').decode(bytes.subarray(3)));return}if(label==='SND')this.onSound(bytes)}
- onText(text){if(/too_busy|badp|down=|inactivity_timeout|kick_by_admin/i.test(text)){this.notify('error',text.slice(0,140));return}const rate=text.match(/(?:audio_rate|sample_rate)=([\d.]+)/);if(rate){const hz=Number(rate[1]);if(hz>=8000&&hz<=24000){this.sampleRate=hz;this.initDSP()}}}
+ onText(text){const failure=text.match(/(?:^|\s)(too_busy|badp|down|inactivity_timeout|kick_by_admin)(?:=([^\s]*))?(?=\s|$)/i);
+  if(failure&&failure[2]!=='0'){
+   this.disconnect(false);
+   this.notify('error','Récepteur occupé ou accès refusé ('+failure[1]+')');return
+  }
+  const rate=text.match(/(?:audio_rate|sample_rate)=([\d.]+)/);if(rate){const hz=Number(rate[1]);if(hz>=8000&&hz<=24000){this.sampleRate=hz;this.initDSP()}}}
  onSound(bytes){if(bytes.length<12||!this.context)return;const flags=bytes[3];const dv=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);const m=dv.getInt16(8,false);this.smeter=m/10-127;
   // flag 0x10 : IMA ADPCM compressé ; sinon échantillons PCM 16 bits.
   const compressed=(flags&0x10)!==0;const payload=bytes.subarray(10);let samples;
