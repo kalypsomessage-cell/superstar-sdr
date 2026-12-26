@@ -1,0 +1,108 @@
+:root{color-scheme:dark;font-family:system-ui,-apple-system,sans-serif;background:#080c13;color:#eaf4ff}*{box-sizing:border-box}body{margin:0;background:linear-gradient(#121d2b,#05070b);min-height:100vh}button,input,select{font:inherit}button{cursor:pointer;touch-action:manipulation;color:#f4f8ff;border:1px solid #647789;border-radius:10px;background:linear-gradient(#435365,#1a2533);padding:10px 7px;font-weight:750;min-height:43px}button:disabled{opacity:.34}button:active{filter:brightness(1.3)}.app{width:min(100%,670px);margin:auto;padding:8px 9px 25px}.top{display:flex;justify-content:space-between;align-items:center;gap:5px;padding:5px 3px 9px}.top h1{font-size:clamp(18px,5vw,28px);font-style:italic;letter-spacing:.3px;margin:0;text-shadow:0 2px 4px #000}.star{color:#f13b46}.edition{font-weight:800;border:1px solid #11aafa;border-radius:10px;padding:6px 8px;color:#53c9ff}.radio-art{border:2px solid #87939f;border-radius:10px;overflow:hidden;box-shadow:0 2px 15px #000;background:#1c242d}.radio-art img{display:block;width:100%;height:auto}.face{margin-top:8px;background:linear-gradient(145deg,#283f53,#0b1721);border:1px solid #82939d;border-radius:10px;padding:7px}.screens{display:grid;grid-template-columns:30% 1fr;gap:7px}.screens>div{background:#020b10;border:1px solid #566c80;border-radius:7px;padding:6px;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center}.smeter strong{font-size:clamp(17px,5vw,26px);color:#7ff69c}.screens small{font-size:10px;color:#a8c2cd}.freq strong{font-family:ui-monospace,monospace;font-size:clamp(27px,9vw,48px);color:#37e7fa;letter-spacing:-1px}.fine,.radioBar,.panel,.quick,.drawer{border:1px solid #536d82;background:linear-gradient(130deg,#1c2d3c,#111a25);border-radius:11px;margin-top:8px;padding:9px}.fine-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px}.fine-heading span{color:#b1c2cf;font-size:10px}.fine-buttons{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:7px}.fine-buttons button{font-size:12px;padding:8px 2px;border-color:#43b4ec}.radioButtons{display:grid;grid-template-columns:1.4fr 1fr;gap:7px}.radioButtons .primary{background:linear-gradient(#20bc50,#08772a);border-color:#60ff84;box-shadow:0 0 8px #158a37}.connection{font-size:12px;text-align:center;color:#b8cdd8;padding:7px 0 3px}.connection.ok{color:#78efa0}.connection.bad{color:#ff9797}.signalRow{display:flex;justify-content:space-between;color:#9bb6c6;font-size:10px}.head{display:flex;justify-content:space-between;align-items:center;gap:10px}.head h2{font-size:16px;margin:0}.head span{font-size:12px;color:#60ecab;font-weight:800}.scanMonitor{text-align:center;color:#35d9ff;font-weight:700;margin:7px 0}.scanModes,.scanActions{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:6px}.scanModes button,.scanActions button{font-size:11px;padding:7px 3px}.scanModes button:first-child{border-color:#18c9ff}.subtle{font-size:11px;color:#afc0ce;margin:7px 0 0}.quick{display:grid;grid-template-columns:22% 1fr 1fr;gap:9px;align-items:center}.quick label{font-size:10px;font-weight:800;display:block}.quick select{width:100%;padding:6px 2px;background:#0c1b26;border:1px solid #5c8599;border-radius:7px;color:white;margin-top:5px}.knobUnit output{font-size:10px;color:#7edcff}.knobUnit input{width:100%;accent-color:#29bdf8;margin:7px 0 0}.drawer{padding:0}.drawer>summary{padding:12px;cursor:pointer;font-weight:750;font-size:14px;list-style-position:inside}.drawer-body{padding:9px 12px 13px;border-top:1px solid #526778}.drawer-body label{display:block;font-size:12px;margin:9px 0 4px}.drawer-body input{width:100%;padding:10px;background:#071723;color:white;border:1px solid #6c8798;border-radius:8px}.bands{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.bands button{font-size:12px}.bands button.active{background:#0e6393;border-color:#37eaff}.tuning{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:9px 0}.full{width:100%;margin-top:9px}.memories{margin-top:9px}.memory{display:flex;gap:5px;align-items:center;margin-top:6px}.memText{flex:1;min-width:0}.memText small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}footer{text-align:center;color:#abc0ce;font-size:12px}footer p{margin-bottom:5px}@media(max-width:360px){.app{padding:6px}.scanModes button{font-size:10px}.fine-heading span{display:none}.quick{gap:5px}}
+
+.drawer-body select{width:100%;padding:10px;background:#071723;color:#fff;border:1px solid #6c8798;border-radius:8px}
+
+.hfDrawer .scanPanel{margin:0;border:0;background:transparent;padding:0}
+
+.rxQuick,.speedQuick{display:grid;grid-template-columns:98px 1fr;gap:5px 8px;align-items:center;background:#142432;border:1px solid #527b95;border-radius:9px;padding:7px;margin-top:6px}.rxQuick label,.speedQuick label{font-size:11px;font-weight:800}.rxQuick select,.speedQuick select{min-width:0;width:100%;padding:8px 4px;border-radius:7px;background:#061724;color:white;border:1px solid #568ca5;font-size:12px}.rxQuick small,.speedQuick small{grid-column:1/-1;color:#abc4d4;font-size:10px}@media(max-width:390px){.rxQuick,.speedQuick{grid-template-columns:90px 1fr}.fine,.radioBar,.quick,.panel{padding:6px;margin-top:5px}.fine-buttons button{min-height:36px}}
+
+/* V3.0 : navigation compacte, aucune modification du moteur audio */
+.alwaysTop{position:sticky;top:0;z-index:12;background:#08131e;padding-top:2px;padding-bottom:3px;box-shadow:0 5px 14px #07111bbb}
+.alwaysTop .radio-art{margin:0 auto 5px}
+.alwaysTop .face{margin:0}
+.alwaysTop .screens{padding:7px}
+.alwaysTop .smeter,.alwaysTop .freq{padding:6px}
+.alwaysTop .freq strong{font-size:clamp(28px,7vw,44px)}
+.pageTabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;position:sticky;top:0;z-index:11;background:#091522;padding:8px 0 7px;margin:5px 0}
+.pageTabs .tab{min-width:0;padding:11px 2px;font-size:12px;font-weight:800;border-radius:9px;border:1px solid #517b95;background:#1c3041;color:#dce9f2}
+.pageTabs .tab.active{background:linear-gradient(#0874a4,#084c74);border-color:#50c8f3;color:white}
+.page[hidden]{display:none!important}
+.page{min-height:180px}
+.page>.drawer,.page>.panel,.page>.fine,.page>.quick,.page>.rxQuick,.page>.speedQuick{margin:8px 0}
+.page .flatDrawer>summary{display:none}
+.page .flatDrawer>.drawer-body{padding:0;border:0}
+.page .flatDrawer{border:0;background:transparent}
+.page .flatDrawer .panel{margin:0}
+.pageContent{min-height:180px}
+.radioBar{margin:6px 0}
+.radioBar .signalRow{font-size:12px}
+@media(max-width:400px){.alwaysTop .screens{padding:5px}.pageTabs .tab{font-size:11px;padding:10px 1px}.radioBar .connection{font-size:12px}}
+
+/* V3.1 : la radio est le premier élément, sans en-tête masqué */
+html{margin:0;padding:0;scroll-padding-top:0;overscroll-behavior-y:none}
+body{margin:0;padding:0;min-height:100dvh;overscroll-behavior-y:none;background:#080e15}
+.app{padding-top:0}
+.alwaysTop{top:0;padding-top:0}
+.radio-art{margin-top:0}
+.appVersion{margin:12px 3px 4px;text-align:center;font-size:11px;color:#9fb4c6;letter-spacing:.02em}
+@media(display-mode:standalone){body{min-height:100dvh}}
+
+/* V3.1.1: fix iOS restored scroll position hiding radio's top */
+html,body{scroll-behavior:auto!important;overflow-anchor:none;}
+.alwaysTop{position:relative!important;top:auto!important;z-index:1;}
+.pageTabs{position:relative!important;top:auto!important;z-index:1;}
+.app{padding-top:calc(env(safe-area-inset-top,0px) + 2px);}
+
+
+/* V3.1.6 : HF tout-en-un, pas de défilement nécessaire sur iPhone.
+   La fréquence principale est déjà affichée dans la façade. */
+#appRoot[data-page="hf"]{padding-bottom:max(8px,env(safe-area-inset-bottom,0px));-webkit-text-size-adjust:100%;text-size-adjust:100%}
+#appRoot[data-page="hf"] .pageContent,#page-hf{min-height:0}
+#page-hf:not([hidden]){display:flex;flex-direction:column;gap:6px}
+#page-hf>.drawer,#page-hf>.fine{margin:0}
+#page-hf .scanMonitor,#page-hf #scanInfo{display:none}
+#page-hf .scanPanel .head h2{font-size:15px}
+#page-hf .scanModes,#page-hf .scanActions{margin-top:5px;gap:5px}
+#page-hf .scanModes button,#page-hf .scanActions button{min-height:40px;padding:5px 2px;font-size:11px}
+#page-hf .fine{padding:6px}
+#page-hf .fine-heading{font-size:11px;line-height:14px}
+#page-hf .fine-heading span{display:none}
+#page-hf .fine-buttons{margin-top:4px;gap:5px}
+#page-hf .fine-buttons button{min-height:38px;padding:4px 2px;font-size:12px}
+#squelchUnit{display:grid;grid-template-columns:max-content minmax(0,1fr);align-items:center;gap:8px;margin-top:3px;min-height:32px}
+#squelchUnit label{font-size:11px;font-weight:800;white-space:nowrap}
+#squelchUnit input{min-width:0;width:100%;height:30px;margin:0}
+#page-tune .quick{grid-template-columns:30% minmax(0,1fr)}
+/* Le tiroir s'ouvre au-dessus de son en-tête : seule la liste peut défiler. */
+#memoryDrawer{position:relative;z-index:5}
+#memoryDrawer>summary{min-height:40px;padding:10px 11px;font-size:13px}
+#memoryDrawer[open]>.drawer-body{position:absolute;bottom:calc(100% + 5px);left:-1px;right:-1px;z-index:6;max-height:min(42dvh,300px);overflow-y:auto;overscroll-behavior:contain;background:#142432;border:1px solid #536d82;border-radius:10px;padding:8px 10px 10px;box-shadow:0 6px 22px #000b}
+#memoryDrawer .full{margin-top:0}
+@media(max-width:430px){
+ #appRoot[data-page="hf"] .alwaysTop{padding-bottom:1px}
+ #appRoot[data-page="hf"] .alwaysTop .radio-art{margin-bottom:4px}
+ #appRoot[data-page="hf"] .alwaysTop .face{padding:5px}
+ #appRoot[data-page="hf"] .alwaysTop .screens{padding:0}
+ #appRoot[data-page="hf"] .pageTabs{padding:3px 0;margin:4px 0}
+ #appRoot[data-page="hf"] .pageTabs .tab{padding:7px 2px;min-height:43px}
+ #appRoot[data-page="hf"] .radioBar{margin:5px 0;padding:6px}
+ #appRoot[data-page="hf"] .radioButtons button{min-height:43px;padding:6px 3px}
+ #appRoot[data-page="hf"] .connection{font-size:11px;padding:4px 0 2px}
+ #appRoot[data-page="hf"] .signalRow{font-size:11px}
+ #appRoot[data-page="hf"] footer{font-size:11px;line-height:1.2}
+ #appRoot[data-page="hf"] footer p{margin:4px 0 2px;font-size:11px;overflow-wrap:anywhere}
+ #appRoot[data-page="hf"] footer small{font-size:10px}
+}
+@media(max-width:430px) and (max-height:740px){
+ #page-hf:not([hidden]){gap:4px}
+}
+/* Safari compact : garder la façade entière et les commandes accessibles. */
+@media(max-width:430px) and (max-height:740px){
+ #appRoot[data-page="hf"] footer small{display:none}
+ #appRoot[data-page="hf"] .radioBar{margin:3px 0;padding:4px}
+ #appRoot[data-page="hf"] .pageTabs{margin:2px 0;padding:1px 0}
+ #appRoot[data-page="hf"] .alwaysTop .face{padding:3px}
+ #appRoot[data-page="hf"] .connection{padding:2px 0}
+ #appRoot[data-page="hf"] footer p{margin:2px 0 0}
+}
+#page-hf .scanPanel .head{gap:7px}
+#page-hf #hfReceiver{
+ flex:1;min-width:0;width:0;height:44px;
+ font:600 16px system-ui;color:#eafaff;
+ background:linear-gradient(#1b384a,#0d2130);
+ padding:0 7px;border:1px solid #53bbeb;border-radius:9px;
+ text-overflow:ellipsis
+}
+#page-hf .scanBadge{min-width:67px;max-width:90px;text-align:center;line-height:1.2}
+#page-hf .scanBadge h2{color:#abc0ce;font-size:10px;letter-spacing:.06em}
+#page-hf .scanBadge span{font-size:11px}
